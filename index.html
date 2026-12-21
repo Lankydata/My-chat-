@@ -16,6 +16,7 @@
 input,textarea{width:100%;padding:14px;margin:7px 0;border:1px solid #ccc;border-radius:12px;font-size:16px;font-family:Arial}
 .btn{width:100%;padding:14px;margin:7px 0;border:0;border-radius:12px;background:#25d366;color:#fff;font-weight:bold;font-size:16px;cursor:pointer;text-align:center;display:block}
 .alt{background:#fff;color:#075e54;border:1px solid #075e54}
+.danger{background:#e53935;color:#fff}
 .user{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid #eee;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .avatar{width:48px;height:48px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px;flex-shrink:0;position:relative}
 .avatar img{width:48px;height:48px;border-radius:50%;object-fit:cover}
@@ -90,7 +91,6 @@ body.dark small{color:#8696a0}
 <button id="blockBtn" class="hidden" onclick="blockCurrent()">🚫</button>
 <button onclick="shareApp()">↗️</button>
 <button id="settingsBtn" class="hidden" onclick="showSettings()">⚙️</button>
-<button id="logoutBtn" class="hidden" onclick="logout()">Logout</button>
 </div>
 </div>
 
@@ -164,6 +164,7 @@ body.dark small{color:#8696a0}
 <button class="btn alt" onclick="unblockAll()">Unblock Everybody</button>
 </div>
 <button class="btn" onclick="showUsers()">Done ✅</button>
+<button class="btn danger" onclick="logout()">Logout</button>
 </div>
 
 <div class="body hidden" id="groupView">
@@ -196,12 +197,12 @@ body.dark small{color:#8696a0}
 <button class="attachBtn" onclick="hideAttach();shareLocation()">📍<br>Location</button>
 </div>
 <div class="sendbar">
-<button class="pic" onclick="toggleEmoji()">😀</button>
-<button class="pic" onclick="toggleAttach()">📎</button>
+<button type="button" class="pic" onclick="toggleEmoji()">😀</button>
+<button type="button" class="pic" onclick="toggleAttach()">📎</button>
 <input type="file" id="picInput" accept="image/*" class="hidden" onchange="sendPicture(this)">
 <textarea id="msgInput" rows="1" placeholder="Type a message..." autocomplete="off" autocapitalize="sentences" oninput="typing()" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}"></textarea>
-<button id="micBtn" class="pic" onclick="toggleRecord()">🎤</button>
-<button onclick="sendMsg()">➤</button>
+<button type="button" id="micBtn" class="pic" onclick="toggleRecord()">🎤</button>
+<button type="button" id="sendBtn" onclick="sendMsg()">➤</button>
 </div>
 </div>
 
@@ -247,6 +248,13 @@ let savedColor=localStorage.getItem("THEME");
 if(savedColor)$("head").style.background=savedColor;
 if(localStorage.getItem("DARK")==="1")document.body.classList.add("dark");
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+// IMPORTANT: make sendbar buttons no steal focus from typing box,
+// so space bar no go press send button again
+document.querySelectorAll(".sendbar button").forEach(btn=>{
+  btn.addEventListener("pointerdown",e=>e.preventDefault());
+  btn.addEventListener("mousedown",e=>e.preventDefault());
+});
 
 // ===== SETTINGS SCREEN =====
 function showSettings(){
@@ -528,7 +536,11 @@ async function login(){
   try{await auth.signInWithEmailAndPassword(phone+"@mychat.com",pass);}
   catch(e){alert("Login fail. Check number/password, or create account first.");}
 }
-function logout(){auth.signOut();location.reload();}
+function logout(){
+  if(confirm("Logout from MyChat?")){
+    auth.signOut();location.reload();
+  }
+}
 
 auth.onAuthStateChanged(async user=>{
   if(!user)return;
@@ -541,7 +553,6 @@ auth.onAuthStateChanged(async user=>{
   }
   myData=doc.data();
   $("authView").classList.add("hidden");
-  $("logoutBtn").classList.remove("hidden");
   $("settingsBtn").classList.remove("hidden");
   showUsers();
   const beat=()=>ref.update({lastSeen:Date.now()}).catch(()=>{});
@@ -819,6 +830,7 @@ async function sendMsg(){
   $("msgInput").value="";
   $("emojiPanel").classList.add("hidden");
   hideAttach();
+  $("msgInput").focus();
   await deliver({text},text);
 }
 function resizeImage(file,max,quality){
