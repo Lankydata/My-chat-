@@ -37,13 +37,11 @@ small{color:#777}.hidden{display:none!important}
 .fwd{font-size:11px;color:#888;font-style:italic}
 .pollBtn{display:block;width:100%;text-align:left;padding:10px;margin:5px 0;border:1px solid #25d366;border-radius:10px;background:#fff;cursor:pointer;font-size:15px}
 .locBtn{display:inline-block;padding:10px 14px;background:#e3f2fd;border-radius:10px;color:#1565c0;text-decoration:none;font-weight:bold}
-/* WhatsApp typing bar */
 .sendbar{display:flex;gap:8px;padding:8px;background:transparent;align-items:flex-end}
 .inputWrap{flex:1;display:flex;align-items:flex-end;background:#fff;border-radius:28px;padding:4px 6px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .inputWrap textarea{flex:1;margin:0;border:0;outline:0;border-radius:0;padding:11px 6px;resize:none;max-height:120px;font-size:17px;background:transparent}
 .iconBtn{width:42px;height:42px;border:0;border-radius:50%;background:transparent;color:#8696a0;font-size:22px;flex-shrink:0;cursor:pointer}
 .sendRound{width:52px;height:52px;border:0;border-radius:50%;background:#00a884;color:#fff;font-size:22px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.3);cursor:pointer}
-/* WhatsApp recording bar */
 #recBar{display:flex;gap:10px;padding:8px;align-items:center}
 .recBox{flex:1;display:flex;align-items:center;gap:10px;background:#fff;border-radius:28px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .recDot{width:14px;height:14px;border-radius:50%;background:#e53935;flex-shrink:0;animation:blink 1s infinite}
@@ -118,14 +116,25 @@ body.dark small{color:#8696a0}
 </div>
 </div>
 
-<div class="body" id="authView">
-<h2>Welcome 👋</h2>
-<p><small>Chat private with anybody for MyChat.</small></p>
-<input id="name" placeholder="Your name e.g. Mr Johnson">
-<input id="phone" placeholder="Phone number e.g. 0257831469" inputmode="tel">
+<div class="body" id="registerView">
+<h2>Create Account 👋</h2>
+<p><small>Join MyChat, chat private with your people.</small></p>
+<input id="name" placeholder="Your name e.g. Adam Kofi">
+<input id="phone" placeholder="Phone number e.g. 0245800000" inputmode="tel">
 <input id="password" type="password" placeholder="Password (6+ characters)">
 <button class="btn" onclick="signup()">Create Account</button>
-<button class="btn alt" onclick="login()">Login</button>
+<p style="text-align:center">You don get account already?
+<a href="#" onclick="showLogin();return false;" style="color:#075e54;font-weight:bold">Login</a></p>
+</div>
+
+<div class="body hidden" id="loginView">
+<h2>Welcome Back 👋</h2>
+<p><small>Login with your number and password.</small></p>
+<input id="loginPhone" placeholder="Phone number e.g. 0245800000" inputmode="tel">
+<input id="loginPassword" type="password" placeholder="Password">
+<button class="btn" onclick="login()">Login</button>
+<p style="text-align:center">You never get account?
+<a href="#" onclick="showRegister();return false;" style="color:#075e54;font-weight:bold">Create Account</a></p>
 </div>
 
 <div class="body hidden" id="usersView">
@@ -193,7 +202,7 @@ body.dark small{color:#8696a0}
 
 <div class="body hidden" id="groupView">
 <h2>Create Group</h2>
-<input id="groupName" placeholder="Group name e.g. Johnson Family">
+<input id="groupName" placeholder="Group name e.g. Kofi Family">
 <div id="groupMembers"></div>
 <button class="btn" onclick="createGroup()">Create Group</button>
 <button class="btn alt" onclick="showUsers()">Cancel</button>
@@ -288,7 +297,6 @@ if(savedColor)$("head").style.background=savedColor;
 if(localStorage.getItem("DARK")==="1")document.body.classList.add("dark");
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 
-// Make buttons no steal focus, so space no go press send
 document.querySelectorAll(".sendbar button, #recBar button").forEach(btn=>{
   btn.addEventListener("pointerdown",e=>e.preventDefault());
   btn.addEventListener("mousedown",e=>e.preventDefault());
@@ -299,6 +307,16 @@ function autoGrow(el){
   let hasText=el.value.trim().length>0;
   $("sendBtn").classList.toggle("hidden",!hasText);
   $("micBtn").classList.toggle("hidden",hasText);
+}
+
+// ===== LOGIN / REGISTER PAGES =====
+function showLogin(){
+  $("registerView").classList.add("hidden");
+  $("loginView").classList.remove("hidden");
+}
+function showRegister(){
+  $("loginView").classList.add("hidden");
+  $("registerView").classList.remove("hidden");
 }
 
 // ===== SETTINGS =====
@@ -365,10 +383,10 @@ function setWallColor(color){
 function myContacts(){return (myData&&myData.contacts)||[];}
 function isKnown(u){return myContacts().includes(u.uid)||!!chatMeta[u.uid];}
 async function addContact(){
-  let phone=prompt("Enter person phone number e.g. 0257831469");
+  let phone=prompt("Enter person phone number e.g. 0245800000");
   if(!phone)return;
   phone=phone.trim();
-  if(!validPhone(phone))return alert("Enter correct number e.g. 0257831469");
+  if(!validPhone(phone))return alert("Enter correct number e.g. 0245800000");
   if(phone===myData.phone)return alert("Na your own number be that 😂");
   let u=allUsers.find(x=>x.phone===phone);
   if(!u)return alert("This number never register for MyChat yet. Invite am with ↗️ share button");
@@ -590,7 +608,7 @@ async function groupMenu(){
 async function signup(){
   let name=$("name").value.trim(),phone=$("phone").value.trim(),pass=$("password").value;
   if(!name)return alert("Enter your name");
-  if(!validPhone(phone))return alert("Enter correct phone e.g. 0257831469");
+  if(!validPhone(phone))return alert("Enter correct phone e.g. 0245800000");
   if(pass.length<6)return alert("Password must reach 6 characters");
   try{
     let cred=await auth.createUserWithEmailAndPassword(phone+"@mychat.com",pass);
@@ -598,8 +616,8 @@ async function signup(){
   }catch(e){alert(e.code==="auth/email-already-in-use"?"This number don register, tap Login":e.message);}
 }
 async function login(){
-  let phone=$("phone").value.trim(),pass=$("password").value;
-  if(!validPhone(phone))return alert("Enter correct phone e.g. 0257831469");
+  let phone=$("loginPhone").value.trim(),pass=$("loginPassword").value;
+  if(!validPhone(phone))return alert("Enter correct phone e.g. 0245800000");
   try{await auth.signInWithEmailAndPassword(phone+"@mychat.com",pass);}
   catch(e){alert("Login fail. Check number/password, or create account first.");}
 }
@@ -619,7 +637,8 @@ auth.onAuthStateChanged(async user=>{
     doc=await ref.get();
   }
   myData=doc.data();
-  $("authView").classList.add("hidden");
+  $("registerView").classList.add("hidden");
+  $("loginView").classList.add("hidden");
   $("settingsBtn").classList.remove("hidden");
   showUsers();
   const beat=()=>ref.update({lastSeen:Date.now()}).catch(()=>{});
@@ -933,7 +952,7 @@ async function setProfilePic(input){
   alert("Profile picture don change ✅");input.value="";
 }
 
-// ===== VOICE RECORDING (WhatsApp style) =====
+// ===== VOICE RECORDING =====
 async function startRecording(){
   try{
     recStream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -975,7 +994,7 @@ function cancelRecording(){
   stopRecording();
 }
 
-// ===== STATUS + VIEWERS + EDIT =====
+// ===== STATUS =====
 async function postStatus(){
   let choice=prompt("1 = Text status\n2 = Picture status");
   if(choice==="1"){
