@@ -360,6 +360,23 @@ firebase.initializeApp({
   appId: "1:746446900219:web:3223cea3ef979ecf5e995e"
 });
 const auth=firebase.auth(), db=firebase.firestore();
+  try{
+const messaging=firebase.messaging();
+async function registerPush(){
+if(!("Notification" in window))return;
+let perm=await Notification.requestPermission();
+if(perm!=="granted")return;
+let reg=await navigator.serviceWorker.register("firebase-messaging-sw.js");
+let token=await messaging.getToken({vapidKey:"BMn7lfd3aHpGHcXhyTPsQEG1rnffONIlXdYkKy37AtFzk-W6uSC8CZzAGLa-uQN1NakMkRMNdORJYMuw9iUFZ4I",serviceWorkerRegistration:reg});
+let u=firebase.auth().currentUser;
+if(u&&token)await db.collection("users").doc(u.uid).set({fcmToken:token},{merge:true});
+}
+firebase.auth().onAuthStateChanged(u=>{if(u)registerPush();});
+messaging.onMessage(p=>{
+let n=p.notification||{};
+if(Notification.permission==="granted")new Notification(n.title||"MyChat",{body:n.body||"New message"});
+});
+}catch(e){console.log("Push error",e);}
 const DATA_STORE_LINK="https://ln.run/databundle";
 function openDataStore(){window.open(DATA_STORE_LINK,"_blank");}
 
