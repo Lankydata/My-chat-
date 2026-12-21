@@ -9,30 +9,42 @@
 *{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;background:#ece5dd}
 .wrap{max-width:520px;margin:auto;height:100dvh;background:#fff;display:flex;flex-direction:column}
 .head{background:#075e54;color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center}
-.head h1{font-size:22px;margin:0}.head button{background:#128c7e;color:#fff;border:0;padding:8px 12px;border-radius:20px}
+.head h1{font-size:22px;margin:0}.head button{background:rgba(255,255,255,.2);color:#fff;border:0;padding:8px 12px;border-radius:20px}
 .body{padding:16px;overflow-y:auto;flex:1}
 input{width:100%;padding:14px;margin:7px 0;border:1px solid #ccc;border-radius:12px;font-size:16px}
 .btn{width:100%;padding:14px;margin:7px 0;border:0;border-radius:12px;background:#25d366;color:#fff;font-weight:bold;font-size:16px}
 .alt{background:#fff;color:#075e54;border:1px solid #075e54}
 .user{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid #eee;cursor:pointer}
-.avatar{width:48px;height:48px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px;flex-shrink:0}
+.avatar{width:48px;height:48px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px;flex-shrink:0;position:relative}
+.dot{position:absolute;right:0;bottom:0;width:14px;height:14px;border-radius:50%;background:#bbb;border:2px solid #fff}
+.dot.on{background:#25d366}
+.badge{background:#25d366;color:#fff;border-radius:50%;min-width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:bold;margin-left:auto;padding:0 6px}
 small{color:#777}.hidden{display:none!important}
 #messages{flex:1;overflow-y:auto;padding:14px;background:#ece5dd}
 .msg{max-width:78%;padding:9px 12px;margin:6px 0;border-radius:12px;clear:both;word-wrap:break-word}
 .me{background:#dcf8c6;float:right}.them{background:#fff;float:left}
 .msg small{display:block;text-align:right;font-size:11px;margin-top:3px}
-.sendbar{display:flex;gap:8px;padding:10px;background:#f0f0f0}
+.msg img{max-width:100%;border-radius:10px;display:block}
+.sender{font-size:12px;font-weight:bold;color:#075e54}
+.sendbar{display:flex;gap:8px;padding:10px;background:#f0f0f0;align-items:center}
 .sendbar input{margin:0;border-radius:24px}
-.sendbar button{width:52px;border:0;border-radius:50%;background:#25d366;color:#fff;font-size:20px;flex-shrink:0}
-.back{background:none;border:0;color:#fff;font-size:22px;padding:0 8px 0 0}
+.sendbar button{width:52px;height:52px;border:0;border-radius:50%;background:#25d366;color:#fff;font-size:20px;flex-shrink:0}
+.sendbar .pic{background:#fff;color:#075e54;border:1px solid #ccc}
+.back{background:none!important;border:0;color:#fff;font-size:22px;padding:0 8px 0 0}
+.check{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid #eee}
+.check input{width:auto}
+h3{margin:18px 0 4px;color:#075e54}
 </style></head><body><div class="wrap">
 
-<div class="head">
+<div class="head" id="head">
 <div style="display:flex;align-items:center">
 <button class="back hidden" id="backBtn" onclick="showUsers()">←</button>
 <h1 id="title">💬 MyChat</h1>
 </div>
+<div>
+<button id="settingsBtn" class="hidden" onclick="settings()">⚙️</button>
 <button id="logoutBtn" class="hidden" onclick="logout()">Logout</button>
+</div>
 </div>
 
 <div class="body" id="authView">
@@ -43,17 +55,28 @@ small{color:#777}.hidden{display:none!important}
 <input id="password" type="password" placeholder="Password (6+ characters)">
 <button class="btn" onclick="signup()">Create Account</button>
 <button class="btn alt" onclick="login()">Login</button>
-<p><small>First time? Create account. Don register before? Just login with phone + password.</small></p>
 </div>
 
 <div class="body hidden" id="usersView">
-<input id="search" placeholder="🔍 Search name or phone..." oninput="renderUsers()">
-<div id="users"></div>
+<input id="search" placeholder="🔍 Search name or phone..." oninput="renderAll()">
+<button class="btn" onclick="showCreateGroup()">➕ Create Group</button>
+<h3>Groups</h3><div id="groups"></div>
+<h3>People</h3><div id="users"></div>
+</div>
+
+<div class="body hidden" id="groupView">
+<h2>Create Group</h2>
+<input id="groupName" placeholder="Group name e.g. Johnson Family">
+<div id="groupMembers"></div>
+<button class="btn" onclick="createGroup()">Create Group</button>
+<button class="btn alt" onclick="showUsers()">Cancel</button>
 </div>
 
 <div id="chatView" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
 <div id="messages"></div>
 <div class="sendbar">
+<button class="pic" onclick="document.getElementById('picInput').click()">📷</button>
+<input type="file" id="picInput" accept="image/*" class="hidden" onchange="sendPicture(this)">
 <input id="msgInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendMsg()">
 <button onclick="sendMsg()">➤</button>
 </div>
@@ -70,12 +93,15 @@ firebase.initializeApp({
   appId: "1:746446900219:web:3223cea3ef979ecf5e995e"
 });
 const auth=firebase.auth(), db=firebase.firestore();
-let me=null, allUsers=[], chatWith=null, unsubMsgs=null;
+let me=null, myData=null, allUsers=[], allGroups=[], chatMeta={}, groupMeta={};
+let current=null; // {type:"dm"|"group", id, title}
+let unsubMsgs=null;
 
 function $(i){return document.getElementById(i);}
 function esc(s){let d=document.createElement("div");d.innerText=s||"";return d.innerHTML;}
-function emailFor(phone){return phone.trim()+"@mychat.com";}
 function validPhone(p){return /^0\d{9}$/.test(p.trim());}
+let savedColor=localStorage.getItem("THEME");
+if(savedColor) $("head").style.background=savedColor;
 
 async function signup(){
   let name=$("name").value.trim(), phone=$("phone").value.trim(), pass=$("password").value;
@@ -83,14 +109,14 @@ async function signup(){
   if(!validPhone(phone)) return alert("Enter correct phone e.g. 0257831469");
   if(pass.length<6) return alert("Password must reach 6 characters");
   try{
-    let cred=await auth.createUserWithEmailAndPassword(emailFor(phone),pass);
-    await db.collection("users").doc(cred.user.uid).set({name:name,phone:phone,createdAt:Date.now()});
-  }catch(e){ alert(e.code==="auth/email-already-in-use" ? "This number don register, tap Login" : e.message); }
+    let cred=await auth.createUserWithEmailAndPassword(phone+"@mychat.com",pass);
+    await db.collection("users").doc(cred.user.uid).set({name,phone,lastSeen:Date.now(),createdAt:Date.now()});
+  }catch(e){ alert(e.code==="auth/email-already-in-use"?"This number don register, tap Login":e.message); }
 }
 async function login(){
   let phone=$("phone").value.trim(), pass=$("password").value;
   if(!validPhone(phone)) return alert("Enter correct phone e.g. 0257831469");
-  try{ await auth.signInWithEmailAndPassword(emailFor(phone),pass); }
+  try{ await auth.signInWithEmailAndPassword(phone+"@mychat.com",pass); }
   catch(e){ alert("Login fail. Check number/password, or create account first."); }
 }
 function logout(){ auth.signOut(); location.reload(); }
@@ -98,64 +124,174 @@ function logout(){ auth.signOut(); location.reload(); }
 auth.onAuthStateChanged(async user=>{
   if(!user) return;
   me=user;
-  let doc=await db.collection("users").doc(user.uid).get();
+  let ref=db.collection("users").doc(user.uid);
+  let doc=await ref.get();
   if(!doc.exists){
     let phone=user.email.split("@")[0];
-    await db.collection("users").doc(user.uid).set({name:phone,phone:phone,createdAt:Date.now()});
+    await ref.set({name:phone,phone,lastSeen:Date.now(),createdAt:Date.now()});
+    doc=await ref.get();
   }
+  myData=doc.data();
   $("authView").classList.add("hidden");
   $("logoutBtn").classList.remove("hidden");
+  $("settingsBtn").classList.remove("hidden");
   showUsers();
+  const beat=()=>ref.update({lastSeen:Date.now()}).catch(()=>{});
+  beat(); setInterval(beat,15000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)beat();});
+
   db.collection("users").onSnapshot(snap=>{
     allUsers=snap.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>u.uid!==me.uid);
-    renderUsers();
+    let mine=snap.docs.find(d=>d.id===me.uid);
+    if(mine) myData=mine.data();
+    renderAll();
+  });
+  db.collection("chats").where("participants","array-contains",me.uid).onSnapshot(snap=>{
+    chatMeta={};
+    snap.docs.forEach(d=>{let c=d.data();let other=c.participants.find(p=>p!==me.uid);chatMeta[other]=c;});
+    renderAll();
+  });
+  db.collection("groups").where("members","array-contains",me.uid).onSnapshot(snap=>{
+    allGroups=snap.docs.map(d=>({id:d.id,...d.data()}));
+    renderAll();
   });
 });
 
-function renderUsers(){
+function isOnline(u){return u.lastSeen && Date.now()-u.lastSeen<40000;}
+function badge(n){return n? "<div class='badge'>"+n+"</div>":"";}
+
+function renderAll(){
+  if(!me) return;
   let q=($("search").value||"").toLowerCase();
+  let groups=allGroups.filter(g=>g.name.toLowerCase().includes(q));
+  $("groups").innerHTML=groups.length?groups.map(g=>
+    "<div class='user' onclick='openGroup(\""+g.id+"\")'><div class='avatar'>👥</div><div><b>"+esc(g.name)+"</b><br><small>"+esc(g.lastText||g.members.length+" members")+"</small></div>"+badge(g.unread&&g.unread[me.uid])+"</div>"
+  ).join(""):"<p><small>No group yet.</small></p>";
+
   let list=allUsers.filter(u=>u.name.toLowerCase().includes(q)||u.phone.includes(q));
-  $("users").innerHTML=list.length ? list.map(u=>
-    "<div class='user' onclick='openChat(\""+u.uid+"\")'><div class='avatar'>"+esc(u.name[0].toUpperCase())+"</div><div><b>"+esc(u.name)+"</b><br><small>"+esc(u.phone)+"</small></div></div>"
-  ).join("") : "<p><small>No user yet. Tell your friend make e register for this same site, e go show here.</small></p>";
+  $("users").innerHTML=list.length?list.map(u=>{
+    let meta=chatMeta[u.uid]||{};
+    return "<div class='user' onclick='openChat(\""+u.uid+"\")'><div class='avatar'>"+esc(u.name[0].toUpperCase())+"<span class='dot "+(isOnline(u)?"on":"")+"'></span></div><div><b>"+esc(u.name)+"</b><br><small>"+esc(meta.lastText||(isOnline(u)?"online":u.phone))+"</small></div>"+badge(meta.unread&&meta.unread[me.uid])+"</div>";
+  }).join(""):"<p><small>No user yet. Tell your friend make e register.</small></p>";
 }
 
+function hideAll(){
+  ["usersView","groupView","chatView"].forEach(id=>$(id).classList.add("hidden"));
+}
 function showUsers(){
-  chatWith=null;
+  current=null;
   if(unsubMsgs) unsubMsgs();
-  $("chatView").classList.add("hidden");
+  hideAll();
   $("usersView").classList.remove("hidden");
   $("backBtn").classList.add("hidden");
   $("title").innerText="💬 MyChat";
+  renderAll();
+}
+function showCreateGroup(){
+  hideAll();
+  $("groupView").classList.remove("hidden");
+  $("backBtn").classList.remove("hidden");
+  $("title").innerText="New Group";
+  $("groupMembers").innerHTML=allUsers.length?allUsers.map(u=>
+    "<label class='check'><input type='checkbox' class='memberCheck' value='"+u.uid+"'><b>"+esc(u.name)+"</b><small>"+esc(u.phone)+"</small></label>"
+  ).join(""):"<p><small>No user to add yet.</small></p>";
+}
+async function createGroup(){
+  let name=$("groupName").value.trim();
+  let members=[...document.querySelectorAll(".memberCheck:checked")].map(c=>c.value);
+  if(!name) return alert("Enter group name");
+  if(!members.length) return alert("Select at least one person");
+  let ref=await db.collection("groups").add({
+    name, members:[me.uid,...members], createdBy:me.uid,
+    lastText:"Group created", lastAt:Date.now(), unread:{}
+  });
+  openGroup(ref.id);
 }
 
 function openChat(uid){
-  chatWith=allUsers.find(u=>u.uid===uid);
-  $("usersView").classList.add("hidden");
+  let u=allUsers.find(x=>x.uid===uid);
+  let chatId=[me.uid,uid].sort().join("_");
+  current={type:"dm",id:chatId,other:uid,title:u.name};
+  db.collection("chats").doc(chatId).set({participants:[me.uid,uid],["unread."+me.uid]:0},{merge:true});
+  openMessages(db.collection("chats").doc(chatId).collection("messages"),u.name+(isOnline(u)?" • online":""));
+}
+function openGroup(id){
+  let g=allGroups.find(x=>x.id===id);
+  current={type:"group",id:id,title:g?g.name:"Group"};
+  db.collection("groups").doc(id).update({["unread."+me.uid]:0}).catch(()=>{});
+  openMessages(db.collection("groups").doc(id).collection("messages"),current.title);
+}
+function openMessages(col,title){
+  hideAll();
   $("chatView").classList.remove("hidden");
   $("backBtn").classList.remove("hidden");
-  $("title").innerText=chatWith.name;
-  let chatId=[me.uid,uid].sort().join("_");
+  $("title").innerText=title;
   if(unsubMsgs) unsubMsgs();
-  unsubMsgs=db.collection("chats").doc(chatId).collection("messages")
-    .orderBy("createdAt")
-    .onSnapshot(snap=>{
-      $("messages").innerHTML=snap.docs.map(d=>{
-        let m=d.data();
-        let time=m.createdAt?new Date(m.createdAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";
-        return "<div class='msg "+(m.sender===me.uid?"me":"them")+"'>"+esc(m.text)+"<small>"+time+"</small></div>";
-      }).join("");
-      $("messages").scrollTop=$("messages").scrollHeight;
-    });
+  unsubMsgs=col.orderBy("createdAt").onSnapshot(snap=>{
+    $("messages").innerHTML=snap.docs.map(d=>{
+      let m=d.data();
+      let time=new Date(m.createdAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+      let sender=(current.type==="group"&&m.sender!==me.uid)?"<div class='sender'>"+esc(m.senderName||"")+"</div>":"";
+      let img=m.image?"<img src='"+m.image+"'>":"";
+      return "<div class='msg "+(m.sender===me.uid?"me":"them")+"'>"+sender+img+esc(m.text||"")+"<small>"+time+"</small></div>";
+    }).join("");
+    $("messages").scrollTop=$("messages").scrollHeight;
+  });
 }
 
+async function deliver(data, preview){
+  if(!current) return;
+  let parent, col;
+  if(current.type==="dm"){
+    parent=db.collection("chats").doc(current.id);
+    col=parent.collection("messages");
+    let snap=await parent.get();
+    let unread=(snap.exists&&snap.data().unread)||{};
+    unread[current.other]=(unread[current.other]||0)+1;
+    unread[me.uid]=0;
+    await parent.set({participants:[me.uid,current.other],lastText:preview,lastAt:Date.now(),unread},{merge:true});
+  }else{
+    parent=db.collection("groups").doc(current.id);
+    col=parent.collection("messages");
+    let snap=await parent.get();
+    let g=snap.data(), unread=g.unread||{};
+    g.members.forEach(m=>{ if(m!==me.uid) unread[m]=(unread[m]||0)+1; });
+    unread[me.uid]=0;
+    await parent.update({lastText:preview,lastAt:Date.now(),unread});
+  }
+  await col.add({sender:me.uid,senderName:myData.name,createdAt:Date.now(),...data});
+}
 async function sendMsg(){
   let text=$("msgInput").value.trim();
-  if(!text||!chatWith) return;
+  if(!text) return;
   $("msgInput").value="";
-  let chatId=[me.uid,chatWith.uid].sort().join("_");
-  await db.collection("chats").doc(chatId).collection("messages").add({
-    text:text, sender:me.uid, createdAt:Date.now()
-  });
+  await deliver({text},text);
+}
+function sendPicture(input){
+  let file=input.files[0];
+  if(!file) return;
+  let img=new Image();
+  img.onload=async()=>{
+    let scale=Math.min(1,800/img.width);
+    let canvas=document.createElement("canvas");
+    canvas.width=img.width*scale; canvas.height=img.height*scale;
+    canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+    await deliver({image:canvas.toDataURL("image/jpeg",0.7),text:""},"📷 Photo");
+    input.value="";
+  };
+  img.src=URL.createObjectURL(file);
+}
+
+async function settings(){
+  let choice=prompt("1 = Change my name\n2 = Change colour (green, blue, purple, black, red)");
+  if(choice==="1"){
+    let name=prompt("New name:",myData.name);
+    if(name){ await db.collection("users").doc(me.uid).update({name}); alert("Name don change ✅"); }
+  }else if(choice==="2"){
+    let colors={green:"#075e54",blue:"#1565c0",purple:"#6a1b9a",black:"#222222",red:"#b71c1c"};
+    let c=prompt("Type colour: green, blue, purple, black, red");
+    if(colors[c]){ localStorage.setItem("THEME",colors[c]); $("head").style.background=colors[c]; }
+    else alert("Colour no dey list");
+  }
 }
 </script></body></html>
