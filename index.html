@@ -34,6 +34,8 @@ small{color:#777}.hidden{display:none!important}
 .quote{background:rgba(0,0,0,.07);border-left:4px solid #25d366;padding:6px 8px;border-radius:6px;font-size:13px;margin-bottom:5px}
 .reacts{font-size:15px;margin-top:2px}
 .fwd{font-size:11px;color:#888;font-style:italic}
+.pollBtn{display:block;width:100%;text-align:left;padding:10px;margin:5px 0;border:1px solid #25d366;border-radius:10px;background:#fff;cursor:pointer;font-size:15px}
+.locBtn{display:inline-block;padding:10px 14px;background:#e3f2fd;border-radius:10px;color:#1565c0;text-decoration:none;font-weight:bold}
 .sendbar{display:flex;gap:6px;padding:10px;background:#f0f0f0;align-items:center}
 .sendbar input{margin:0;border-radius:24px}
 .sendbar button{width:48px;height:48px;border:0;border-radius:50%;background:#25d366;color:#fff;font-size:19px;flex-shrink:0}
@@ -74,6 +76,7 @@ body.dark small{color:#8696a0}
 <h1 id="title">💬 MyChat</h1>
 </div>
 <div>
+<button id="disappearBtn" class="hidden" onclick="toggleDisappearing()">⏳</button>
 <button id="groupBtn" class="hidden" onclick="groupMenu()">👥</button>
 <button id="searchBtn" class="hidden" onclick="searchInChat()">🔍</button>
 <button id="callBtn" class="hidden" onclick="startCallPrompt()">📞</button>
@@ -99,6 +102,7 @@ body.dark small{color:#8696a0}
 <h3>Status</h3>
 <div class="statusRow" id="statusRow"></div>
 <button class="btn" onclick="showCreateGroup()">➕ Create Group</button>
+<button class="btn alt" onclick="broadcast()">📢 Broadcast message</button>
 <button class="btn alt" id="archiveBtn" onclick="toggleArchivedView()">📦 Archived chats</button>
 <h3>Groups</h3><div id="groups"></div>
 <h3>People</h3><div id="users"></div>
@@ -119,7 +123,7 @@ body.dark small{color:#8696a0}
 <div id="emojiPanel" class="hidden"></div>
 <div class="sendbar">
 <button class="pic" onclick="toggleEmoji()">😀</button>
-<button class="pic" onclick="document.getElementById('picInput').click()">📷</button>
+<button class="pic" onclick="attachMenu()">📎</button>
 <input type="file" id="picInput" accept="image/*" class="hidden" onchange="sendPicture(this)">
 <input id="msgInput" placeholder="Type a message..." oninput="typing()" onkeydown="if(event.key==='Enter')sendMsg()">
 <button id="micBtn" class="pic" onclick="toggleRecord()">🎤</button>
@@ -157,6 +161,7 @@ const auth=firebase.auth(), db=firebase.firestore();
 let me=null,myData=null,allUsers=[],allGroups=[],allStatus=[],chatMeta={},msgCache={},currentMsgs=[];
 let current=null,unsubMsgs=null,unsubParent=null,lastTyping=0,replyTo=null,chatFilter="";
 let recorder=null,recChunks=[],showArchived=false,pressTimer=null,longPressed=false;
+let viewOncePending=false,disappearingOn=false;
 let pinned=JSON.parse(localStorage.getItem("PINNED")||"[]");
 let archived=JSON.parse(localStorage.getItem("ARCHIVED")||"[]");
 let muted=JSON.parse(localStorage.getItem("MUTED")||"[]");
@@ -199,14 +204,10 @@ function chatMenu(id){
     "2 = "+(archived.includes(id)?"Unarchive 📤":"Archive 📦")+"\n"+
     "3 = "+(muted.includes(id)?"Unmute 🔔":"Mute 🔕")
   );
-  if(choice==="1"){
-    pinned=pinned.includes(id)?pinned.filter(x=>x!==id):[...pinned,id];
-  }else if(choice==="2"){
-    archived=archived.includes(id)?archived.filter(x=>x!==id):[...archived,id];
-  }else if(choice==="3"){
-    muted=muted.includes(id)?muted.filter(x=>x!==id):[...muted,id];
-    saveExtra();
-  }else return;
+  if(choice==="1")pinned=pinned.includes(id)?pinned.filter(x=>x!==id):[...pinned,id];
+  else if(choice==="2")archived=archived.includes(id)?archived.filter(x=>x!==id):[...archived,id];
+  else if(choice==="3"){muted=muted.includes(id)?muted.filter(x=>x!==id):[...muted,id];saveExtra();}
+  else return;
   saveLists();renderAll();
 }
 function rowAttrs(id){
@@ -232,6 +233,75 @@ async function setWallpaper(input){
   localStorage.setItem("WALL",img);applyWallpaper();
   alert("Wallpaper don change 🖼️");input.value="";
 }
+
+// Attach menu: photo / view once / poll / location
+function attachMenu(){
+  let choice=prompt("1 = Photo 📷\n2 = View once photo 👁️\n3 = Poll 📊\n4 = Share location 📍");
+  if(choice==="1"){viewOncePending=false;$("picInput").click();}
+  else if(choice==="2"){viewOncePending=true;$("picInput").click();}
+  else if(choice==="3")createPoll();
+  else if(choice==="4")shareLocation();
+}
+async function createPoll(){
+  let question=prompt("Poll question e.g. Match today?");
+  if(!question)return;
+  let opts=prompt("Options, separate with comma e.g. Yes, No, Maybe");
+  if(!opts)return;
+  let options=opts.split(",").map(s=>s.trim()).filter(Boolean);
+  if(options.length<2)return alert("Put at least 2 options");
+  await deliver({text:"",poll:{question,options,votes:{}}},"📊 "+question);
+}
+async function votePoll(id,index){
+  let ref=parentRef().collection("messages").doc(id);
+  let snap=await ref.get();
+  let poll=snap.data().poll;
+  poll.votes=poll.votes||{};
+  poll.votes[me.uid]=index;
+  await ref.update({poll});
+}
+function shareLocation(){
+  if(!navigator.geolocation)return alert("Location no dey this browser");
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    let lat=pos.coords.latitude,lng=pos.coords.longitude;
+    await deliver({text:"",location:{lat,lng}},"📍 Location");
+  },()=>alert("Allow location first 📍"));
+}
+async function viewOncePhoto(id){
+  let m=msgCache[id];
+  if(!m||!m.image)return;
+  $("statusView").innerHTML="<img src='"+m.image+"'><p>👁️ View once — tap to close, e go disappear</p>";
+  $("statusView").classList.remove("hidden");
+  await parentRef().collection("messages").doc(id).update({image:"",viewed:true});
+}
+async function toggleDisappearing(){
+  if(!current)return;
+  let snap=await parentRef().get();
+  let on=!(snap.exists&&snap.data().disappearing);
+  await parentRef().set({disappearing:on},{merge:true});
+  alert(on?"⏳ Disappearing ON: messages go delete after 24 hours":"Disappearing OFF");
+}
+async function broadcast(){
+  if(!allUsers.length)return alert("No user yet");
+  let list=allUsers.map((u,i)=>(i+1)+" = "+u.name).join("\n");
+  let picks=prompt("Broadcast give who? Type numbers with comma e.g. 1,3\n"+list);
+  if(!picks)return;
+  let text=prompt("Broadcast message:");
+  if(!text)return;
+  let nums=picks.split(",").map(s=>parseInt(s.trim())-1);
+  let count=0;
+  for(let n of nums){
+    let u=allUsers[n];
+    if(!u)continue;
+    let chatId=[me.uid,u.uid].sort().join("_");
+    let ref=db.collection("chats").doc(chatId);
+    let snap=await ref.get(),unread=(snap.exists&&snap.data().unread)||{};
+    unread[u.uid]=(unread[u.uid]||0)+1;
+    await ref.set({participants:[me.uid,u.uid],lastText:text,lastAt:Date.now(),unread},{merge:true});
+    await ref.collection("messages").add({sender:me.uid,senderName:myData.name,createdAt:Date.now(),read:false,text});
+    count++;
+  }
+  alert("Broadcast sent give "+count+" person 📢✅");
+}
 async function forwardMsg(m){
   let targets=[
     ...allUsers.map(u=>({label:u.name,type:"dm",id:u.uid})),
@@ -242,7 +312,7 @@ async function forwardMsg(m){
   let t=targets[n];
   let preview=m.text||(m.image?"📷 Photo":"🎤 Voice note");
   let msg={sender:me.uid,senderName:myData.name,createdAt:Date.now(),read:false,forwarded:true,
-           text:m.text||"",image:m.image||"",audio:m.audio||""};
+           text:m.text||"",image:m.viewOnce?"":(m.image||""),audio:m.audio||""};
   if(t.type==="dm"){
     let chatId=[me.uid,t.id].sort().join("_");
     let ref=db.collection("chats").doc(chatId);
@@ -404,7 +474,7 @@ function showUsers(){
   if(unsubParent)unsubParent();
   hideAll();
   $("usersView").classList.remove("hidden");
-  ["backBtn","blockBtn","callBtn","searchBtn","groupBtn"].forEach(id=>$(id).classList.add("hidden"));
+  ["backBtn","blockBtn","callBtn","searchBtn","groupBtn","disappearBtn"].forEach(id=>$(id).classList.add("hidden"));
   $("title").innerText="💬 MyChat";
   renderAll();
 }
@@ -451,6 +521,7 @@ function openMessages(title){
   hideAll();$("chatView").classList.remove("hidden");
   $("backBtn").classList.remove("hidden");
   $("searchBtn").classList.remove("hidden");
+  $("disappearBtn").classList.remove("hidden");
   $("title").innerText=title;
   applyWallpaper();
   chatFilter="";
@@ -458,12 +529,20 @@ function openMessages(title){
   if(unsubParent)unsubParent();
   unsubParent=parentRef().onSnapshot(doc=>{
     if(!doc.exists||!current)return;
+    disappearingOn=!!doc.data().disappearing;
     let typing=doc.data().typing||{};
     let someone=Object.entries(typing).some(([uid,t])=>uid!==me.uid&&Date.now()-t<3500);
-    $("title").innerText=someone?current.title+" • typing...":title;
+    $("title").innerText=someone?current.title+" • typing...":title+(disappearingOn?" ⏳":"");
   });
   unsubMsgs=parentRef().collection("messages").orderBy("createdAt").onSnapshot(snap=>{
-    currentMsgs=snap.docs.map(d=>({id:d.id,...d.data()}));
+    // Disappearing: delete messages older than 24 hours
+    if(disappearingOn){
+      snap.docs.forEach(d=>{
+        if(Date.now()-d.data().createdAt>86400000)d.ref.delete().catch(()=>{});
+      });
+    }
+    currentMsgs=snap.docs.map(d=>({id:d.id,...d.data()}))
+      .filter(m=>!disappearingOn||Date.now()-m.createdAt<=86400000);
     snap.docs.forEach(d=>{
       let m=d.data();
       if(m.sender!==me.uid&&!m.read)d.ref.update({read:true}).catch(()=>{});
@@ -483,14 +562,33 @@ function renderMessages(){
     let sender=(current.type==="group"&&!mine)?"<div class='sender'>"+esc(m.senderName||"")+"</div>":"";
     let fwd=m.forwarded?"<div class='fwd'>↪️ Forwarded</div>":"";
     let quote=m.replyTo?"<div class='quote'><b>"+esc(m.replyTo.name)+"</b><br>"+esc(m.replyTo.text)+"</div>":"";
-    let img=m.image?"<img src='"+m.image+"'>":"";
-    let audio=m.audio?"<audio controls src='"+m.audio+"'></audio>":"";
+    let body="";
+    if(m.poll){
+      let votes=m.poll.votes||{};
+      let total=Object.keys(votes).length;
+      body="<b>📊 "+esc(m.poll.question)+"</b>"+
+        m.poll.options.map((opt,i)=>{
+          let count=Object.values(votes).filter(v=>v===i).length;
+          let mineVote=votes[me.uid]===i?" ✅":"";
+          return "<button class='pollBtn' onclick='event.stopPropagation();votePoll(\""+m.id+"\","+i+")'>"+esc(opt)+mineVote+" — "+count+" vote(s)</button>";
+        }).join("")+"<small>"+total+" total vote(s)</small>";
+    }else if(m.location){
+      body="<a class='locBtn' target='_blank' onclick='event.stopPropagation()' href='https://www.google.com/maps?q="+m.location.lat+","+m.location.lng+"'>📍 Open location for map</a>";
+    }else if(m.viewOnce){
+      if(m.viewed)body="👁️ <i>View once photo — opened</i>";
+      else if(mine)body="👁️ <i>View once photo sent</i>";
+      else body="<button class='pollBtn' onclick='event.stopPropagation();viewOncePhoto(\""+m.id+"\")'>👁️ Tap to view once</button>";
+    }else{
+      body=(m.image?"<img src='"+m.image+"'>":"")+
+           (m.audio?"<audio controls src='"+m.audio+"'></audio>":"")+
+           esc(m.text||"")+(m.edited?" <i><small>(edited)</small></i>":"");
+    }
     let reacts=m.reactions?Object.values(m.reactions).join(" "):"";
     let ticks="";
     if(mine&&current.type==="dm"){
       ticks=m.read?" <span class='ticks read'>✓✓</span>":(other&&isOnline(other)?" <span class='ticks'>✓✓</span>":" <span class='ticks'>✓</span>");
     }
-    return "<div class='msg "+(mine?"me":"them")+"' onclick='msgMenu(\""+m.id+"\")'>"+sender+fwd+quote+img+audio+esc(m.text||"")+
+    return "<div class='msg "+(mine?"me":"them")+"' onclick='msgMenu(\""+m.id+"\")'>"+sender+fwd+quote+body+
       (reacts?"<div class='reacts'>"+reacts+"</div>":"")+"<small>"+time+ticks+"</small></div>";
   }).join("");
   $("messages").scrollTop=$("messages").scrollHeight;
@@ -503,7 +601,7 @@ function searchInChat(){
 }
 async function msgMenu(id){
   let m=msgCache[id],mine=m.sender===me.uid;
-  let choice=prompt("1 = React ❤️😂👍😮😢🙏\n2 = Reply\n3 = Star ⭐\n4 = Forward ↪️"+(mine?"\n5 = Delete":""));
+  let choice=prompt("1 = React ❤️😂👍😮😢🙏\n2 = Reply\n3 = Star ⭐\n4 = Forward ↪️"+(mine&&m.text?"\n5 = Edit ✏️":"")+(mine?"\n6 = Delete":""));
   if(choice==="1"){
     let emoji=prompt("Type one: ❤️ 😂 👍 😮 😢 🙏");
     if(emoji)await parentRef().collection("messages").doc(id).set({reactions:{[me.uid]:emoji}},{merge:true});
@@ -517,7 +615,10 @@ async function msgMenu(id){
     saveExtra();alert("Starred ⭐");
   }else if(choice==="4"){
     await forwardMsg(m);
-  }else if(choice==="5"&&mine){
+  }else if(choice==="5"&&mine&&m.text){
+    let text=prompt("Edit message:",m.text);
+    if(text&&text!==m.text)await parentRef().collection("messages").doc(id).update({text,edited:true});
+  }else if(choice==="6"&&mine){
     if(confirm("Delete this message?"))await parentRef().collection("messages").doc(id).delete();
   }
 }
@@ -569,7 +670,12 @@ function resizeImage(file,max,quality){
 async function sendPicture(input){
   if(!input.files[0])return;
   let image=await resizeImage(input.files[0],800,0.7);
-  await deliver({image,text:""},"📷 Photo");
+  if(viewOncePending){
+    await deliver({image,text:"",viewOnce:true,viewed:false},"👁️ View once photo");
+    viewOncePending=false;
+  }else{
+    await deliver({image,text:""},"📷 Photo");
+  }
   input.value="";
 }
 async function setProfilePic(input){
