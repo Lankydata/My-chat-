@@ -1,7 +1,7 @@
 importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
 firebase.initializeApp({
-  apiKey: "PASTE_API_KEY",
+  apiKey: "AIzaSyB59-GJtaU9_UsaPRUpviDyWKwHZ3sMTnM",
   authDomain: "mychat-be4da.firebaseapp.com",
   projectId: "mychat-be4da",
   storageBucket: "mychat-be4da.firebasestorage.app",
