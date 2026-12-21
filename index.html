@@ -28,7 +28,7 @@ small{color:#777}.hidden{display:none!important}
 .me{background:#dcf8c6;float:right}.them{background:#fff;float:left}
 .msg small{display:block;text-align:right;font-size:11px;margin-top:3px}
 .ticks{color:#999;font-weight:bold}.ticks.read{color:#34b7f1}
-.msg img{max-width:100%;border-radius:10px;display:block}
+.msg img{max-width:100%;border-radius:10px;display:block;cursor:pointer}
 .msg audio{max-width:220px}
 .sender{font-size:12px;font-weight:bold;color:#075e54}
 .quote{background:rgba(0,0,0,.07);border-left:4px solid #25d366;padding:6px 8px;border-radius:6px;font-size:13px;margin-bottom:5px}
@@ -41,6 +41,8 @@ small{color:#777}.hidden{display:none!important}
 .sendbar button{width:48px;height:48px;border:0;border-radius:50%;background:#25d366;color:#fff;font-size:19px;flex-shrink:0}
 .sendbar .pic{background:#fff;color:#075e54;border:1px solid #ccc}
 .sendbar .rec{background:#e53935}
+#attachPanel{display:flex;gap:8px;padding:10px;background:#f0f0f0;border-top:1px solid #ddd;flex-wrap:wrap}
+.attachBtn{flex:1;text-align:center;padding:14px 6px;background:#fff;border:1px solid #ccc;border-radius:14px;cursor:pointer;font-size:15px;color:#075e54;font-family:Arial}
 .back{background:none!important;border:0;color:#fff;font-size:22px;padding:0 8px 0 0}
 .check{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid #eee}
 .check input{width:auto}
@@ -49,7 +51,7 @@ h3{margin:18px 0 4px;color:#075e54}
 .statusItem{text-align:center;font-size:12px;cursor:pointer;flex-shrink:0;width:64px}
 .statusItem .avatar{margin:auto;border:3px solid #25d366}
 #statusView{position:fixed;inset:0;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;z-index:9;text-align:center}
-#statusView img{max-width:100%;max-height:75vh;border-radius:12px}
+#statusView img{max-width:100%;max-height:85vh;border-radius:12px}
 #replyBar{background:#f0f0f0;padding:8px 14px;font-size:14px;border-top:1px solid #ddd}
 #emojiPanel{background:#fff;padding:10px;font-size:26px;line-height:1.7;border-top:1px solid #ddd}
 #emojiPanel span{cursor:pointer}
@@ -65,7 +67,8 @@ body.dark input,body.dark textarea{background:#2a3942;color:#fff;border-color:#2
 body.dark #messages{background:#0b141a}
 body.dark .them{background:#1f2c34;color:#e9edef}
 body.dark .me{background:#005c4b;color:#e9edef}
-body.dark .sendbar,body.dark #replyBar,body.dark #emojiPanel{background:#1f2c34;color:#e9edef}
+body.dark .sendbar,body.dark #replyBar,body.dark #emojiPanel,body.dark #attachPanel{background:#1f2c34;color:#e9edef}
+body.dark .attachBtn{background:#2a3942;color:#e9edef;border-color:#2a3942}
 body.dark .user,body.dark .check{border-color:#2a3942}
 body.dark small{color:#8696a0}
 </style></head><body><div class="wrap">
@@ -134,9 +137,15 @@ body.dark small{color:#8696a0}
 <div id="messages"></div>
 <div id="replyBar" class="hidden"></div>
 <div id="emojiPanel" class="hidden"></div>
+<div id="attachPanel" class="hidden">
+<label class="attachBtn" for="picInput" onclick="viewOncePending=false;hideAttach()">📷<br>Photo</label>
+<label class="attachBtn" for="picInput" onclick="viewOncePending=true;hideAttach()">👁️<br>View once</label>
+<button class="attachBtn" onclick="hideAttach();createPoll()">📊<br>Poll</button>
+<button class="attachBtn" onclick="hideAttach();shareLocation()">📍<br>Location</button>
+</div>
 <div class="sendbar">
 <button class="pic" onclick="toggleEmoji()">😀</button>
-<button class="pic" onclick="attachMenu()">📎</button>
+<button class="pic" onclick="toggleAttach()">📎</button>
 <input type="file" id="picInput" accept="image/*" class="hidden" onchange="sendPicture(this)">
 <input id="msgInput" placeholder="Type a message..." oninput="typing()" onkeydown="if(event.key==='Enter')sendMsg()">
 <button id="micBtn" class="pic" onclick="toggleRecord()">🎤</button>
@@ -269,6 +278,7 @@ function toggleEmoji(){
     p.innerHTML=emojis.map(e=>"<span onclick=\"addEmoji('"+e+"')\">"+e+"</span>").join(" ");
   }
   p.classList.toggle("hidden");
+  hideAttach();
 }
 function addEmoji(e){$("msgInput").value+=e;$("msgInput").focus();}
 function applyWallpaper(){
@@ -285,12 +295,14 @@ async function setWallpaper(input){
   }catch(e){alert("Picture too big, try another one");}
   input.value="";
 }
-function attachMenu(){
-  let choice=prompt("1 = Photo 📷\n2 = View once photo 👁️\n3 = Poll 📊\n4 = Share location 📍");
-  if(choice==="1"){viewOncePending=false;$("picInput").click();}
-  else if(choice==="2"){viewOncePending=true;$("picInput").click();}
-  else if(choice==="3")createPoll();
-  else if(choice==="4")shareLocation();
+function toggleAttach(){
+  $("attachPanel").classList.toggle("hidden");
+  $("emojiPanel").classList.add("hidden");
+}
+function hideAttach(){$("attachPanel").classList.add("hidden");}
+function viewFullImage(src){
+  $("statusView").innerHTML="<img src='"+src+"'><p><small>Tap anywhere to close</small></p>";
+  $("statusView").classList.remove("hidden");
 }
 async function createPoll(){
   let question=prompt("Poll question e.g. Match today?");
@@ -330,7 +342,7 @@ async function toggleDisappearing(){
   alert(on?"⏳ Disappearing ON: messages go delete after 24 hours":"Disappearing OFF");
 }
 
-// ===== BROADCAST (proper screen) =====
+// ===== BROADCAST =====
 function showBroadcast(){
   let contacts=allUsers.filter(u=>myContacts().includes(u.uid));
   if(!contacts.length)return alert("Add contact first with ➕ button");
@@ -597,6 +609,7 @@ function openMessages(title){
   $("backBtn").classList.remove("hidden");
   $("searchBtn").classList.remove("hidden");
   $("disappearBtn").classList.remove("hidden");
+  hideAttach();
   $("title").innerText=title;
   applyWallpaper();
   chatFilter="";
@@ -653,8 +666,8 @@ function renderMessages(){
       else if(mine)body="👁️ <i>View once photo sent</i>";
       else body="<button class='pollBtn' onclick='event.stopPropagation();viewOncePhoto(\""+m.id+"\")'>👁️ Tap to view once</button>";
     }else{
-      body=(m.image?"<img src='"+m.image+"'>":"")+
-           (m.audio?"<audio controls src='"+m.audio+"'></audio>":"")+
+      body=(m.image?"<img src='"+m.image+"' onclick='event.stopPropagation();viewFullImage(this.src)'>":"")+
+           (m.audio?"<audio controls src='"+m.audio+"' onclick='event.stopPropagation()'></audio>":"")+
            esc(m.text||"")+(m.edited?" <i><small>(edited)</small></i>":"");
     }
     let reacts=m.reactions?Object.values(m.reactions).join(" "):"";
@@ -726,6 +739,7 @@ async function sendMsg(){
   if(!text)return;
   $("msgInput").value="";
   $("emojiPanel").classList.add("hidden");
+  hideAttach();
   await deliver({text},text);
 }
 function resizeImage(file,max,quality){
@@ -816,7 +830,6 @@ function viewStatus(id,isMine){
   let s=allStatus.find(x=>x.id===id);
   if(!s)return;
   if(s.uid!==me.uid){
-    // Mark say I don view am
     db.collection("status").doc(id).update({
       viewers:firebase.firestore.FieldValue.arrayUnion(me.uid)
     }).catch(()=>{});
