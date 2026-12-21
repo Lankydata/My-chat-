@@ -98,15 +98,16 @@ body.dark small{color:#8696a0}
 </div>
 
 <div class="body hidden" id="usersView">
-<input id="search" placeholder="🔍 Search name or phone..." oninput="renderAll()">
+<input id="search" placeholder="🔍 Search contact name or phone..." oninput="renderAll()">
 <h3>Status</h3>
 <div class="statusRow" id="statusRow"></div>
-<button class="btn" onclick="showCreateGroup()">➕ Create Group</button>
+<button class="btn" onclick="addContact()">➕ Add contact by number</button>
+<button class="btn alt" onclick="showCreateGroup()">➕ Create Group</button>
 <button class="btn alt" onclick="broadcast()">📢 Broadcast message</button>
 <button class="btn alt" id="archiveBtn" onclick="toggleArchivedView()">📦 Archived chats</button>
 <h3>Groups</h3><div id="groups"></div>
-<h3>People</h3><div id="users"></div>
-<p><small>💡 Press and hold any chat to pin, archive or mute am</small></p>
+<h3>My Contacts</h3><div id="users"></div>
+<p><small>🔐 Only people wey get your number fit start chat with you. Press and hold chat to pin, archive or mute.</small></p>
 </div>
 
 <div class="body hidden" id="groupView">
@@ -175,8 +176,35 @@ if(savedColor)$("head").style.background=savedColor;
 if(localStorage.getItem("DARK")==="1")document.body.classList.add("dark");
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 
+// ===== CONTACTS (number privacy) =====
+function myContacts(){return (myData&&myData.contacts)||[];}
+function isKnown(u){
+  // Person show only if you save im number, or e don message you before
+  return myContacts().includes(u.uid)||!!chatMeta[u.uid];
+}
+async function addContact(){
+  let phone=prompt("Enter person phone number e.g. 0257831469");
+  if(!phone)return;
+  phone=phone.trim();
+  if(!validPhone(phone))return alert("Enter correct number e.g. 0257831469");
+  if(phone===myData.phone)return alert("Na your own number be that 😂");
+  let u=allUsers.find(x=>x.phone===phone);
+  if(!u)return alert("This number never register for MyChat yet. Invite am with ↗️ share button");
+  if(myContacts().includes(u.uid)){
+    alert(u.name+" don already dey your contacts ✅");
+    return openChat(u.uid);
+  }
+  await db.collection("users").doc(me.uid).update({contacts:[...myContacts(),u.uid]});
+  alert(u.name+" don add ✅");
+  openChat(u.uid);
+}
+async function removeContact(uid){
+  await db.collection("users").doc(me.uid).update({contacts:myContacts().filter(x=>x!==uid)});
+  alert("Contact don remove");
+}
+
 async function shareApp(){
-  let data={title:"MyChat",text:"Join me for MyChat 💬",url:location.href};
+  let data={title:"MyChat",text:"Join me for MyChat 💬 My number na "+(myData?myData.phone:""),url:location.href};
   if(navigator.share)await navigator.share(data).catch(()=>{});
   else{await navigator.clipboard.writeText(location.href);alert("Link don copy ✅");}
 }
@@ -199,14 +227,17 @@ function pressStart(id){
 }
 function pressEnd(){clearTimeout(pressTimer);}
 function chatMenu(id){
+  let isContact=myContacts().includes(id);
   let choice=prompt(
     "1 = "+(pinned.includes(id)?"Unpin 📌":"Pin to top 📌")+"\n"+
     "2 = "+(archived.includes(id)?"Unarchive 📤":"Archive 📦")+"\n"+
-    "3 = "+(muted.includes(id)?"Unmute 🔔":"Mute 🔕")
+    "3 = "+(muted.includes(id)?"Unmute 🔔":"Mute 🔕")+
+    (isContact?"\n4 = Remove contact ❌":"")
   );
   if(choice==="1")pinned=pinned.includes(id)?pinned.filter(x=>x!==id):[...pinned,id];
   else if(choice==="2")archived=archived.includes(id)?archived.filter(x=>x!==id):[...archived,id];
   else if(choice==="3"){muted=muted.includes(id)?muted.filter(x=>x!==id):[...muted,id];saveExtra();}
+  else if(choice==="4"&&isContact){removeContact(id);return;}
   else return;
   saveLists();renderAll();
 }
@@ -233,8 +264,6 @@ async function setWallpaper(input){
   localStorage.setItem("WALL",img);applyWallpaper();
   alert("Wallpaper don change 🖼️");input.value="";
 }
-
-// Attach menu: photo / view once / poll / location
 function attachMenu(){
   let choice=prompt("1 = Photo 📷\n2 = View once photo 👁️\n3 = Poll 📊\n4 = Share location 📍");
   if(choice==="1"){viewOncePending=false;$("picInput").click();}
@@ -262,8 +291,7 @@ async function votePoll(id,index){
 function shareLocation(){
   if(!navigator.geolocation)return alert("Location no dey this browser");
   navigator.geolocation.getCurrentPosition(async pos=>{
-    let lat=pos.coords.latitude,lng=pos.coords.longitude;
-    await deliver({text:"",location:{lat,lng}},"📍 Location");
+    await deliver({text:"",location:{lat:pos.coords.latitude,lng:pos.coords.longitude}},"📍 Location");
   },()=>alert("Allow location first 📍"));
 }
 async function viewOncePhoto(id){
@@ -281,8 +309,9 @@ async function toggleDisappearing(){
   alert(on?"⏳ Disappearing ON: messages go delete after 24 hours":"Disappearing OFF");
 }
 async function broadcast(){
-  if(!allUsers.length)return alert("No user yet");
-  let list=allUsers.map((u,i)=>(i+1)+" = "+u.name).join("\n");
+  let contacts=allUsers.filter(u=>myContacts().includes(u.uid));
+  if(!contacts.length)return alert("Add contact first with ➕ button");
+  let list=contacts.map((u,i)=>(i+1)+" = "+u.name).join("\n");
   let picks=prompt("Broadcast give who? Type numbers with comma e.g. 1,3\n"+list);
   if(!picks)return;
   let text=prompt("Broadcast message:");
@@ -290,7 +319,7 @@ async function broadcast(){
   let nums=picks.split(",").map(s=>parseInt(s.trim())-1);
   let count=0;
   for(let n of nums){
-    let u=allUsers[n];
+    let u=contacts[n];
     if(!u)continue;
     let chatId=[me.uid,u.uid].sort().join("_");
     let ref=db.collection("chats").doc(chatId);
@@ -304,9 +333,10 @@ async function broadcast(){
 }
 async function forwardMsg(m){
   let targets=[
-    ...allUsers.map(u=>({label:u.name,type:"dm",id:u.uid})),
+    ...allUsers.filter(u=>myContacts().includes(u.uid)).map(u=>({label:u.name,type:"dm",id:u.uid})),
     ...allGroups.map(g=>({label:"👥 "+g.name,type:"group",id:g.id}))
   ];
+  if(!targets.length)return alert("Add contact first");
   let n=parseInt(prompt("Forward go where?\n"+targets.map((t,i)=>(i+1)+" = "+t.label).join("\n")))-1;
   if(!targets[n])return;
   let t=targets[n];
@@ -339,8 +369,8 @@ async function groupMenu(){
     "\n1 = See members"+(admin?"\n2 = Add person\n3 = Remove person\n4 = Delete group":"")+"\n5 = Leave group");
   if(choice==="1")alert(g.members.map(nameOf).join("\n"));
   else if(choice==="2"&&admin){
-    let cand=allUsers.filter(u=>!g.members.includes(u.uid));
-    if(!cand.length)return alert("Everybody don dey group");
+    let cand=allUsers.filter(u=>myContacts().includes(u.uid)&&!g.members.includes(u.uid));
+    if(!cand.length)return alert("No contact to add. Add contact by number first");
     let n=parseInt(prompt(cand.map((u,i)=>(i+1)+" = "+u.name).join("\n")))-1;
     if(cand[n])await db.collection("groups").doc(g.id).update({members:[...g.members,cand[n].uid]});
   }else if(choice==="3"&&admin){
@@ -366,7 +396,7 @@ async function signup(){
   if(pass.length<6)return alert("Password must reach 6 characters");
   try{
     let cred=await auth.createUserWithEmailAndPassword(phone+"@mychat.com",pass);
-    await db.collection("users").doc(cred.user.uid).set({name,phone,photo:"",blocked:[],lastSeen:Date.now(),createdAt:Date.now()});
+    await db.collection("users").doc(cred.user.uid).set({name,phone,photo:"",blocked:[],contacts:[],lastSeen:Date.now(),createdAt:Date.now()});
   }catch(e){alert(e.code==="auth/email-already-in-use"?"This number don register, tap Login":e.message);}
 }
 async function login(){
@@ -383,7 +413,7 @@ auth.onAuthStateChanged(async user=>{
   let ref=db.collection("users").doc(user.uid),doc=await ref.get();
   if(!doc.exists){
     let phone=user.email.split("@")[0];
-    await ref.set({name:phone,phone,photo:"",blocked:[],lastSeen:Date.now(),createdAt:Date.now()});
+    await ref.set({name:phone,phone,photo:"",blocked:[],contacts:[],lastSeen:Date.now(),createdAt:Date.now()});
     doc=await ref.get();
   }
   myData=doc.data();
@@ -451,8 +481,11 @@ function renderAll(){
   allStatus.forEach(s=>{if(!latest[s.uid])latest[s.uid]=s;});
   $("statusRow").innerHTML=
     "<div class='statusItem' onclick='postStatus()'><div class='avatar'>➕</div>My Status</div>"+
-    Object.values(latest).filter(s=>s.uid!==me.uid&&!blocked.includes(s.uid)).map(s=>{
-      let u=allUsers.find(x=>x.uid===s.uid)||{name:s.name,photo:s.photo};
+    Object.values(latest).filter(s=>{
+      let u=allUsers.find(x=>x.uid===s.uid);
+      return s.uid!==me.uid&&!blocked.includes(s.uid)&&u&&isKnown(u);
+    }).map(s=>{
+      let u=allUsers.find(x=>x.uid===s.uid);
       return "<div class='statusItem' onclick='viewStatus(\""+s.id+"\")'>"+avatarHTML(u)+esc(s.name)+"</div>";
     }).join("");
   let q=($("search").value||"").toLowerCase();
@@ -460,11 +493,12 @@ function renderAll(){
   $("groups").innerHTML=groups.length?groups.map(g=>
     "<div class='user' onclick='if(!longPressed)openGroup(\""+g.id+"\")'"+rowAttrs(g.id)+"><div class='avatar'>👥</div><div style='flex:1'><b>"+(pinned.includes(g.id)?"📌 ":"")+esc(g.name)+(muted.includes(g.id)?" 🔕":"")+"</b><br><small>"+esc(g.lastText||g.members.length+" members")+"</small></div>"+badge(muted.includes(g.id)?0:(g.unread&&g.unread[me.uid]))+"</div>"
   ).join(""):"<p><small>No group here.</small></p>";
-  let list=sortPinned(allUsers.filter(u=>!blocked.includes(u.uid)&&archived.includes(u.uid)===showArchived&&(u.name.toLowerCase().includes(q)||u.phone.includes(q))),u=>u.uid);
+  let list=sortPinned(allUsers.filter(u=>isKnown(u)&&!blocked.includes(u.uid)&&archived.includes(u.uid)===showArchived&&(u.name.toLowerCase().includes(q)||u.phone.includes(q))),u=>u.uid);
   $("users").innerHTML=list.length?list.map(u=>{
     let meta=chatMeta[u.uid]||{};
-    return "<div class='user' onclick='if(!longPressed)openChat(\""+u.uid+"\")'"+rowAttrs(u.uid)+">"+avatarHTML(u)+"<div style='flex:1'><b>"+(pinned.includes(u.uid)?"📌 ":"")+esc(u.name)+(muted.includes(u.uid)?" 🔕":"")+"</b><br><small>"+esc(meta.lastText||lastSeenText(u))+"</small></div>"+badge(muted.includes(u.uid)?0:(meta.unread&&meta.unread[me.uid]))+"</div>";
-  }).join(""):"<p><small>No user here.</small></p>";
+    let unknown=myContacts().includes(u.uid)?"":" <small>(no be your contact)</small>";
+    return "<div class='user' onclick='if(!longPressed)openChat(\""+u.uid+"\")'"+rowAttrs(u.uid)+">"+avatarHTML(u)+"<div style='flex:1'><b>"+(pinned.includes(u.uid)?"📌 ":"")+esc(u.name)+(muted.includes(u.uid)?" 🔕":"")+"</b>"+unknown+"<br><small>"+esc(meta.lastText||lastSeenText(u))+"</small></div>"+badge(muted.includes(u.uid)?0:(meta.unread&&meta.unread[me.uid]))+"</div>";
+  }).join(""):"<p><small>No contact yet. Tap ➕ Add contact by number.</small></p>";
 }
 
 function hideAll(){["usersView","groupView","chatView"].forEach(id=>$(id).classList.add("hidden"));}
@@ -482,9 +516,10 @@ function showCreateGroup(){
   hideAll();$("groupView").classList.remove("hidden");
   $("backBtn").classList.remove("hidden");$("title").innerText="New Group";
   let blocked=myData.blocked||[];
-  $("groupMembers").innerHTML=allUsers.filter(u=>!blocked.includes(u.uid)).map(u=>
+  let contacts=allUsers.filter(u=>myContacts().includes(u.uid)&&!blocked.includes(u.uid));
+  $("groupMembers").innerHTML=contacts.length?contacts.map(u=>
     "<label class='check'><input type='checkbox' class='memberCheck' value='"+u.uid+"'><b>"+esc(u.name)+"</b><small>"+esc(u.phone)+"</small></label>"
-  ).join("")||"<p><small>No user to add yet.</small></p>";
+  ).join(""):"<p><small>Add contact by number first.</small></p>";
 }
 async function createGroup(){
   let name=$("groupName").value.trim();
@@ -499,6 +534,8 @@ function parentRef(){
 }
 function openChat(uid){
   let u=allUsers.find(x=>x.uid===uid);
+  if(!u)return;
+  if(!isKnown(u))return alert("Add this person by number first 🔐");
   if((u.blocked||[]).includes(me.uid))return alert("You no fit chat this person.");
   let chatId=[me.uid,uid].sort().join("_");
   current={type:"dm",id:chatId,other:uid,title:u.name};
@@ -535,7 +572,6 @@ function openMessages(title){
     $("title").innerText=someone?current.title+" • typing...":title+(disappearingOn?" ⏳":"");
   });
   unsubMsgs=parentRef().collection("messages").orderBy("createdAt").onSnapshot(snap=>{
-    // Disappearing: delete messages older than 24 hours
     if(disappearingOn){
       snap.docs.forEach(d=>{
         if(Date.now()-d.data().createdAt>86400000)d.ref.delete().catch(()=>{});
@@ -732,7 +768,7 @@ async function blockCurrent(){
   alert(current.title+" don block 🚫");showUsers();
 }
 async function settings(){
-  let choice=prompt("1 = Change my name\n2 = Change colour\n3 = Profile picture\n4 = Unblock everybody\n5 = Dark mode on/off 🌙\n6 = Chat wallpaper 🖼️\n7 = Starred messages ⭐");
+  let choice=prompt("1 = Change my name\n2 = Change colour\n3 = Profile picture\n4 = Unblock everybody\n5 = Dark mode on/off 🌙\n6 = Chat wallpaper 🖼️\n7 = Starred messages ⭐\n8 = My number 📱");
   if(choice==="1"){
     let name=prompt("New name:",myData.name);
     if(name){await db.collection("users").doc(me.uid).update({name});alert("Name don change ✅");}
@@ -756,6 +792,9 @@ async function settings(){
   }
   else if(choice==="7"){
     alert(starred.length?starred.map(s=>"⭐ "+s.name+": "+s.text).join("\n\n"):"No starred message yet");
+  }
+  else if(choice==="8"){
+    alert("Your MyChat number: "+myData.phone+"\nGive am only people wey you wan make dem chat you 🔐");
   }
 }
 
