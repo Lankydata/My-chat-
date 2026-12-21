@@ -64,6 +64,7 @@ h3{margin:18px 0 4px;color:#075e54}
 .swatches{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
 .swatch{width:48px;height:48px;border-radius:50%;border:2px solid #ccc;cursor:pointer}
 .setRow{padding:6px 0;border-bottom:1px solid #eee}
+.unblockBtn{margin-left:auto;background:#25d366;color:#fff;border:0;padding:10px 16px;border-radius:20px;font-weight:bold;cursor:pointer;flex-shrink:0}
 body.dark{background:#111}
 body.dark .wrap{background:#1f2c34;color:#e9edef}
 body.dark .body{background:#111b21}
@@ -160,8 +161,8 @@ body.dark small{color:#8696a0}
 <div id="starredList"></div>
 </div>
 <div class="setRow">
-<h3>🚫 Blocked</h3>
-<button class="btn alt" onclick="unblockAll()">Unblock Everybody</button>
+<h3>🚫 Blocked People</h3>
+<div id="blockedList"></div>
 </div>
 <button class="btn" onclick="showUsers()">Done ✅</button>
 <button class="btn danger" onclick="logout()">Logout</button>
@@ -200,7 +201,7 @@ body.dark small{color:#8696a0}
 <button type="button" class="pic" onclick="toggleEmoji()">😀</button>
 <button type="button" class="pic" onclick="toggleAttach()">📎</button>
 <input type="file" id="picInput" accept="image/*" class="hidden" onchange="sendPicture(this)">
-<textarea id="msgInput" rows="1" placeholder="Type a message..." autocomplete="off" autocapitalize="sentences" oninput="typing()" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}"></textarea>
+<textarea id="msgInput" rows="1" placeholder="Type a message..." autocomplete="off" autocapitalize="sentences" oninput="typing()"></textarea>
 <button type="button" id="micBtn" class="pic" onclick="toggleRecord()">🎤</button>
 <button type="button" id="sendBtn" onclick="sendMsg()">➤</button>
 </div>
@@ -249,8 +250,7 @@ if(savedColor)$("head").style.background=savedColor;
 if(localStorage.getItem("DARK")==="1")document.body.classList.add("dark");
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 
-// IMPORTANT: make sendbar buttons no steal focus from typing box,
-// so space bar no go press send button again
+// Make sendbar buttons no steal focus, so space no go press send
 document.querySelectorAll(".sendbar button").forEach(btn=>{
   btn.addEventListener("pointerdown",e=>e.preventDefault());
   btn.addEventListener("mousedown",e=>e.preventDefault());
@@ -268,6 +268,32 @@ function showSettings(){
   $("starredList").innerHTML=starred.length
     ? starred.map(s=>"<p>⭐ <b>"+esc(s.name)+"</b>: "+esc(s.text)+"</p>").join("")
     : "<p><small>No starred message yet</small></p>";
+  renderBlocked();
+}
+function renderBlocked(){
+  let blocked=myData.blocked||[];
+  if(!blocked.length){
+    $("blockedList").innerHTML="<p><small>You never block anybody</small></p>";
+    return;
+  }
+  $("blockedList").innerHTML=blocked.map(uid=>{
+    let u=allUsers.find(x=>x.uid===uid);
+    let name=u?u.name:"Unknown", phone=u?u.phone:"";
+    let avatar=u?avatarHTML(u):"<div class='avatar'>?</div>";
+    return "<div class='user' style='cursor:default'>"+avatar+
+      "<div style='flex:1'><b>"+esc(name)+"</b><br><small>"+esc(phone)+"</small></div>"+
+      "<button class='unblockBtn' onclick='unblockOne(\""+uid+"\")'>Unblock</button></div>";
+  }).join("");
+}
+async function unblockOne(uid){
+  let u=allUsers.find(x=>x.uid===uid);
+  if(!confirm("Unblock "+(u?u.name:"this person")+"?"))return;
+  await db.collection("users").doc(me.uid).update({
+    blocked:(myData.blocked||[]).filter(x=>x!==uid)
+  });
+  myData.blocked=(myData.blocked||[]).filter(x=>x!==uid);
+  renderBlocked();
+  alert((u?u.name:"Person")+" don unblock ✅");
 }
 async function saveName(){
   let name=$("setName").value.trim();
@@ -288,10 +314,6 @@ function setWallColor(color){
   localStorage.setItem("WALL",color);
   $("messages").style.background=color;
   alert("Wallpaper don change ✅ Open any chat see am");
-}
-async function unblockAll(){
-  await db.collection("users").doc(me.uid).update({blocked:[]});
-  alert("Everybody don unblock ✅");
 }
 
 // ===== CONTACTS =====
@@ -563,6 +585,7 @@ auth.onAuthStateChanged(async user=>{
     let mine=snap.docs.find(d=>d.id===me.uid);
     if(mine)myData=mine.data();
     renderAll();
+    if(!$("settingsView").classList.contains("hidden"))renderBlocked();
   });
   db.collection("chats").where("participants","array-contains",me.uid).onSnapshot(snap=>{
     chatMeta={};
