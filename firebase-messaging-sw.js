@@ -6,7 +6,7 @@ firebase.initializeApp({
   projectId: "mychat-be4da",
   storageBucket: "mychat-be4da.firebasestorage.app",
   messagingSenderId: "746446900219",
-  appId: "PASTE_APP_ID"
+  appId: "1:746446900219:web:3223cea3ef979ecf5e995e"
 });
 const messaging = firebase.messaging();
 messaging.onBackgroundMessage(function(payload){
