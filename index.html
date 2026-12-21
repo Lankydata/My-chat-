@@ -172,6 +172,10 @@ body.dark small{color:#8696a0}
 <button class="btn" onclick="openDataStore()">Buy Cheap Data, MTN | Telecel | AT</button>
 </div>
 <div class="setRow">
+<h3>🔔 Notifications</h3>
+<button class="btn alt" id="notifBtn" onclick="enableNotifications()">Enable Notifications</button>
+</div>
+<div class="setRow">
 <h3>👤 My Name</h3>
 <input id="setName" placeholder="Your name">
 <button class="btn" onclick="saveName()">Save Name</button>
@@ -315,12 +319,8 @@ firebase.initializeApp({
   appId: "1:746446900219:web:3223cea3ef979ecf5e995e"
 });
 const auth=firebase.auth(), db=firebase.firestore();
-
-// 📱 DATA STORE
 const DATA_STORE_LINK="https://ln.run/databundle";
-function openDataStore(){
-  window.open(DATA_STORE_LINK,"_blank");
-}
+function openDataStore(){window.open(DATA_STORE_LINK,"_blank");}
 
 let me=null,myData=null,allUsers=[],allGroups=[],allStatus=[],chatMeta={},msgCache={},currentMsgs=[];
 let current=null,unsubMsgs=null,unsubParent=null,lastTyping=0,replyTo=null,chatFilter="";
@@ -349,6 +349,54 @@ function autoGrow(el){
   let hasText=el.value.trim().length>0;
   $("sendBtn").classList.toggle("hidden",!hasText);
   $("micBtn").classList.toggle("hidden",hasText);
+}
+
+// ===== 🔔 NOTIFICATIONS =====
+let prevUnread={}, notifFirstLoad=true;
+function enableNotifications(){
+  if(!("Notification" in window))return alert("This browser no support notification");
+  Notification.requestPermission().then(p=>{
+    alert(p==="granted"?"Notifications don ON 🔔✅":"Allow notification for browser settings");
+    updateNotifBtn();
+    if(p==="granted")notifyUser("MyChat 🔔","Notifications dey work now ✅");
+  });
+}
+function updateNotifBtn(){
+  let b=$("notifBtn");
+  if(!b)return;
+  b.innerText=("Notification" in window&&Notification.permission==="granted")
+    ?"🔔 Notifications ON ✅":"Enable Notifications";
+}
+function beep(){
+  try{
+    let ctx=new (window.AudioContext||window.webkitAudioContext)();
+    let o=ctx.createOscillator(),g=ctx.createGain();
+    o.connect(g);g.connect(ctx.destination);
+    o.frequency.value=880;g.gain.value=0.08;
+    o.start();o.stop(ctx.currentTime+0.18);
+  }catch(e){}
+}
+function notifyUser(title,body){
+  beep();
+  if(navigator.vibrate)navigator.vibrate([120,60,120]);
+  if("Notification" in window&&Notification.permission==="granted"){
+    let n=new Notification(title,{body,icon:"icon.png",tag:title});
+    n.onclick=()=>{window.focus();n.close();};
+  }
+}
+function updateTitle(){
+  if(!me)return;
+  let total=0;
+  Object.values(chatMeta).forEach(c=>{total+=(c.unread&&c.unread[me.uid])||0;});
+  allGroups.forEach(g=>{total+=(g.unread&&g.unread[me.uid])||0;});
+  document.title=total>0?"("+total+") MyChat":"MyChat";
+}
+function checkNotify(key,unread,title,body,isCurrentChat){
+  let prev=prevUnread[key];
+  if(!notifFirstLoad&&prev!==undefined&&unread>prev&&!isCurrentChat&&!muted.includes(key)){
+    notifyUser(title,body);
+  }
+  prevUnread[key]=unread;
 }
 
 // ===== 🇬🇭 PROVERB OF THE DAY =====
@@ -493,6 +541,7 @@ function showSettings(){
     ? starred.map(s=>"<p>⭐ <b>"+esc(s.name)+"</b>: "+esc(s.text)+"</p>").join("")
     : "<p><small>No starred message yet</small></p>";
   renderBlocked();
+  updateNotifBtn();
 }
 function renderBlocked(){
   let blocked=myData.blocked||[];
@@ -803,6 +852,8 @@ auth.onAuthStateChanged(async user=>{
   $("loginView").classList.add("hidden");
   $("settingsBtn").classList.remove("hidden");
   showUsers();
+  setTimeout(()=>{notifFirstLoad=false;},4000);
+  updateNotifBtn();
   const beat=()=>ref.update({lastSeen:Date.now()}).catch(()=>{});
   beat();setInterval(beat,15000);
 
@@ -815,12 +866,25 @@ auth.onAuthStateChanged(async user=>{
   });
   db.collection("chats").where("participants","array-contains",me.uid).onSnapshot(snap=>{
     chatMeta={};
-    snap.docs.forEach(d=>{let c=d.data();chatMeta[c.participants.find(p=>p!==me.uid)]=c;});
-    renderAll();
+    snap.docs.forEach(d=>{
+      let c=d.data();
+      let other=c.participants.find(p=>p!==me.uid);
+      chatMeta[other]=c;
+      let u=allUsers.find(x=>x.uid===other);
+      checkNotify(other,(c.unread&&c.unread[me.uid])||0,
+        u?u.name:"MyChat",c.lastText||"New message",
+        current&&current.type==="dm"&&current.other===other);
+    });
+    renderAll();updateTitle();
   });
   db.collection("groups").where("members","array-contains",me.uid).onSnapshot(snap=>{
     allGroups=snap.docs.map(d=>({id:d.id,...d.data()}));
-    renderAll();renderSusu();
+    allGroups.forEach(g=>{
+      checkNotify(g.id,(g.unread&&g.unread[me.uid])||0,
+        "👥 "+g.name,g.lastText||"New message",
+        current&&current.type==="group"&&current.id===g.id);
+    });
+    renderAll();renderSusu();updateTitle();
   });
   db.collection("status").orderBy("createdAt","desc").limit(50).onSnapshot(snap=>{
     allStatus=snap.docs.map(d=>({id:d.id,...d.data()})).filter(s=>Date.now()-s.createdAt<86400000);
@@ -834,6 +898,7 @@ auth.onAuthStateChanged(async user=>{
         $("callTitle").innerText=(c.type==="video"?"📹 Video":"📞 Voice")+" call from "+c.callerName;
         $("acceptBtn").classList.remove("hidden");
         $("callView").classList.remove("hidden");
+        notifyUser("📞 Incoming call",c.callerName+" dey call you");
       }
     });
   });
@@ -928,6 +993,7 @@ function openChat(uid){
   let chatId=[me.uid,uid].sort().join("_");
   current={type:"dm",id:chatId,other:uid,title:u.name};
   db.collection("chats").doc(chatId).set({participants:[me.uid,uid],["unread."+me.uid]:0},{merge:true});
+  prevUnread[uid]=0;
   $("blockBtn").classList.remove("hidden");
   $("callBtn").classList.remove("hidden");
   $("groupBtn").classList.add("hidden");
@@ -939,6 +1005,7 @@ function openGroup(id){
   let g=allGroups.find(x=>x.id===id);
   current={type:"group",id,title:g?g.name:"Group"};
   db.collection("groups").doc(id).update({["unread."+me.uid]:0}).catch(()=>{});
+  prevUnread[id]=0;
   $("blockBtn").classList.add("hidden");
   $("callBtn").classList.add("hidden");
   $("saveBtn").classList.add("hidden");
