@@ -24,6 +24,9 @@ input,textarea{width:100%;padding:14px;margin:7px 0;border:1px solid #ccc;border
 .dot.on{background:#25d366}
 .badge{background:#25d366;color:#fff;border-radius:50%;min-width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:bold;padding:0 6px;margin-left:auto}
 small{color:#777}.hidden{display:none!important}
+#proverbBox{background:linear-gradient(135deg,#f9a825,#e65100);color:#fff;padding:14px;border-radius:16px;margin-bottom:12px}
+#proverbBox b{font-size:13px;letter-spacing:1px}
+#proverbBox p{margin:6px 0 0;font-size:16px;font-style:italic}
 #messages{flex:1;overflow-y:auto;padding:14px;background:#ece5dd}
 .msg{max-width:78%;padding:9px 12px;margin:8px 0;border-radius:12px;clear:both;word-wrap:break-word;white-space:pre-wrap}
 .me{background:#dcf8c6;float:right}.them{background:#fff;float:left}
@@ -35,6 +38,7 @@ small{color:#777}.hidden{display:none!important}
 .quote{background:rgba(0,0,0,.07);border-left:4px solid #25d366;padding:6px 8px;border-radius:6px;font-size:13px;margin-bottom:5px}
 .reacts{font-size:15px;margin-top:2px}
 .fwd{font-size:11px;color:#888;font-style:italic}
+.capsule{background:linear-gradient(135deg,#4a148c,#7b1fa2);color:#fff;padding:12px;border-radius:10px;text-align:center}
 .pollBtn{display:block;width:100%;text-align:left;padding:10px;margin:5px 0;border:1px solid #25d366;border-radius:10px;background:#fff;cursor:pointer;font-size:15px}
 .locBtn{display:inline-block;padding:10px 14px;background:#e3f2fd;border-radius:10px;color:#1565c0;text-decoration:none;font-weight:bold}
 .sendbar{display:flex;gap:8px;padding:8px;background:transparent;align-items:flex-end}
@@ -62,7 +66,7 @@ small{color:#777}.hidden{display:none!important}
 @keyframes waveMove{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
 .recCancel{width:48px;height:48px;border:0;border-radius:50%;background:#fff;color:#e53935;font-size:22px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:pointer}
 #attachPanel{display:flex;gap:8px;padding:10px;background:#f0f0f0;border-top:1px solid #ddd;flex-wrap:wrap}
-.attachBtn{flex:1;text-align:center;padding:14px 6px;background:#fff;border:1px solid #ccc;border-radius:14px;cursor:pointer;font-size:15px;color:#075e54;font-family:Arial}
+.attachBtn{flex:1 1 30%;text-align:center;padding:14px 6px;background:#fff;border:1px solid #ccc;border-radius:14px;cursor:pointer;font-size:15px;color:#075e54;font-family:Arial}
 .back{background:none!important;border:0;color:#fff;font-size:22px;padding:0 8px 0 0}
 .check{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid #eee}
 .check input{width:auto}
@@ -84,6 +88,8 @@ h3{margin:18px 0 4px;color:#075e54}
 .swatch{width:48px;height:48px;border-radius:50%;border:2px solid #ccc;cursor:pointer}
 .setRow{padding:6px 0;border-bottom:1px solid #eee}
 .unblockBtn{margin-left:auto;background:#25d366;color:#fff;border:0;padding:10px 16px;border-radius:20px;font-weight:bold;cursor:pointer;flex-shrink:0}
+.susuTotal{background:linear-gradient(135deg,#00695c,#00a884);color:#fff;padding:18px;border-radius:16px;text-align:center;margin-bottom:12px}
+.susuTotal h2{margin:4px 0;font-size:32px}
 body.dark{background:#111}
 body.dark .wrap{background:#1f2c34;color:#e9edef}
 body.dark .body{background:#111b21}
@@ -106,6 +112,7 @@ body.dark small{color:#8696a0}
 </div>
 <div>
 <button id="saveBtn" class="hidden" onclick="saveCurrentContact()">💾</button>
+<button id="susuBtn" class="hidden" onclick="showSusu()">💰</button>
 <button id="disappearBtn" class="hidden" onclick="toggleDisappearing()">⏳</button>
 <button id="groupBtn" class="hidden" onclick="groupMenu()">👥</button>
 <button id="searchBtn" class="hidden" onclick="searchInChat()">🔍</button>
@@ -138,6 +145,7 @@ body.dark small{color:#8696a0}
 </div>
 
 <div class="body hidden" id="usersView">
+<div id="proverbBox"><b>🇬🇭 PROVERB OF THE DAY</b><p id="proverbText"></p></div>
 <input id="search" placeholder="🔍 Search contact name or phone..." oninput="renderAll()">
 <h3>Status</h3>
 <div class="statusRow" id="statusRow"></div>
@@ -219,6 +227,19 @@ body.dark small{color:#8696a0}
 <button class="btn alt" onclick="showUsers()">Cancel</button>
 </div>
 
+<div class="body hidden" id="susuView">
+<h2>💰 Susu Tracker</h2>
+<div class="susuTotal">
+<small style="color:#fff" id="susuRound">Round 1</small>
+<h2 id="susuCollected">GH₵0</h2>
+<div id="susuInfo">Set amount to start</div>
+</div>
+<div id="susuAdmin"></div>
+<h3>Members</h3>
+<div id="susuMembers"></div>
+<button class="btn alt" onclick="backToGroup()">⬅️ Back to Group Chat</button>
+</div>
+
 <div id="chatView" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
 <div id="messages"></div>
 <div id="replyBar" class="hidden"></div>
@@ -226,6 +247,7 @@ body.dark small{color:#8696a0}
 <div id="attachPanel" class="hidden">
 <label class="attachBtn" for="picInput" onclick="viewOncePending=false;hideAttach()">📷<br>Photo</label>
 <label class="attachBtn" for="picInput" onclick="viewOncePending=true;hideAttach()">👁️<br>View once</label>
+<button class="attachBtn" onclick="hideAttach();createCapsule()">🔒<br>Time Capsule</button>
 <button class="attachBtn" onclick="hideAttach();createPoll()">📊<br>Poll</button>
 <button class="attachBtn" onclick="hideAttach();shareLocation()">📍<br>Location</button>
 </div>
@@ -309,7 +331,126 @@ function autoGrow(el){
   $("micBtn").classList.toggle("hidden",hasText);
 }
 
-// ===== LOGIN / REGISTER PAGES =====
+// ===== 🇬🇭 PROVERB OF THE DAY =====
+const PROVERBS=[
+"Obi nkyere kwan mu owuo. Nobody shows the way to death, live wisely.",
+"Anoma antu a, obua da. If the bird does not fly, it sleeps hungry.",
+"Nea onnim no sua a, ohu. He who does not know can learn.",
+"Oba nyansafo wobu no be, wonka no asem. A wise child is spoken to in proverbs.",
+"Duamako nko, na eto dua. One tree does not make a forest.",
+"Obi nnim a, obi kyere. If one does not know, another teaches.",
+"Sika nni hie, nanso enye den. Money has no roots, yet it is heavy to carry.",
+"Aboa a onni dua no, Onyame na opra ne ho. God drives flies away from the tailless animal.",
+"Nyansa bon mu ne dwin. Wisdom is not in the head of one person.",
+"Obi rekofa wo dofo a, na woama no kwan. If someone will take your lover, you gave the chance.",
+"Enye anomaa nyinaa na wodi ne nam. Not every bird is eaten.",
+"Ohene ba nni awerehow. A royal child does not know sorrow.",
+"Woforo dua pa a, na yepia wo. When you climb a good tree, people push you up.",
+"Abusua ye dom. The family is an army.",
+"Nsa baako nkura adesoa. One hand cannot lift a heavy load.",
+"Obi nsa aka ne ho a, na wadi ne ho. When your hand touches yourself, you have eaten yourself.",
+"Asetena mu nsem, obi nnim. Nobody knows tomorrow.",
+"Denkyem da nsuo mu nso ohwe nsuo. The crocodile lives in water but still thirsts.",
+"Obi nnae a, onnim dee odae. He who has not slept does not know his dream.",
+"Kwakuo ne ne ba, obiara ne ne dee. The monkey and its child, each has its own."
+];
+(function(){
+  let now=new Date();
+  let start=new Date(now.getFullYear(),0,0);
+  let day=Math.floor((now-start)/86400000);
+  $("proverbText").innerText=PROVERBS[day%PROVERBS.length];
+})();
+
+// ===== 🔒 TIME CAPSULE =====
+async function createCapsule(){
+  let text=prompt("Write your time capsule message 🔒");
+  if(!text)return;
+  let choice=prompt("When e go open?\n1 = After 1 hour\n2 = Tomorrow\n3 = After 1 week\n4 = Choose date");
+  let until=null;
+  if(choice==="1")until=Date.now()+3600000;
+  else if(choice==="2")until=Date.now()+86400000;
+  else if(choice==="3")until=Date.now()+7*86400000;
+  else if(choice==="4"){
+    let d=prompt("Type date like this: 2026-12-25");
+    if(!d)return;
+    until=new Date(d+"T09:00:00").getTime();
+    if(!until||until<=Date.now())return alert("Choose future date");
+  }else return;
+  await deliver({text,capsuleUntil:until},"🔒 Time Capsule");
+  alert("Capsule lock 🔒 E go open "+new Date(until).toLocaleString());
+}
+
+// ===== 💰 SUSU TRACKER =====
+function currentGroup(){
+  return current&&current.type==="group"?allGroups.find(g=>g.id===current.id):null;
+}
+function showSusu(){
+  let g=currentGroup();
+  if(!g)return;
+  hideAll();$("susuView").classList.remove("hidden");
+  $("backBtn").classList.remove("hidden");
+  $("title").innerText="💰 Susu";
+  renderSusu();
+}
+function backToGroup(){
+  let g=currentGroup();
+  if(g)openGroup(g.id);else showUsers();
+}
+function renderSusu(){
+  let g=currentGroup();
+  if(!g||$("susuView").classList.contains("hidden"))return;
+  let susu=g.susu||{amount:0,paid:{},round:1};
+  let paidCount=g.members.filter(uid=>susu.paid&&susu.paid[uid]).length;
+  $("susuRound").innerText="Round "+(susu.round||1)+" • "+g.name;
+  $("susuCollected").innerText="GH₵"+(paidCount*(susu.amount||0));
+  $("susuInfo").innerText=susu.amount
+    ? paidCount+" of "+g.members.length+" don pay GH₵"+susu.amount+" each"
+    : "Admin never set amount yet";
+  let admin=g.createdBy===me.uid;
+  $("susuAdmin").innerHTML=admin
+    ? "<input id='susuAmount' type='number' placeholder='Amount per person e.g. 50' value='"+(susu.amount||"")+"'>"+
+      "<button class='btn' onclick='setSusuAmount()'>Set Amount</button>"+
+      "<button class='btn alt' onclick='resetSusu()'>🔄 Start New Round</button>"
+    : "<p><small>Na group admin dey set amount. Tap your name to mark say you don pay.</small></p>";
+  $("susuMembers").innerHTML=g.members.map(uid=>{
+    let u=uid===me.uid?myData:allUsers.find(x=>x.uid===uid);
+    let name=uid===me.uid?"You":(u?u.name:"Unknown");
+    let paid=susu.paid&&susu.paid[uid];
+    let canTap=admin||uid===me.uid;
+    return "<div class='user' style='cursor:"+(canTap?"pointer":"default")+"'"+
+      (canTap?" onclick='toggleSusuPaid(\""+uid+"\")'":"")+">"+
+      (u?avatarHTML(u):"<div class='avatar'>?</div>")+
+      "<div style='flex:1'><b>"+esc(name)+"</b><br><small>"+(paid?"✅ Don pay":"⏳ Never pay")+"</small></div>"+
+      "<div style='font-size:24px'>"+(paid?"✅":"⬜")+"</div></div>";
+  }).join("");
+}
+async function setSusuAmount(){
+  let g=currentGroup();
+  let amount=parseFloat($("susuAmount").value);
+  if(!amount||amount<=0)return alert("Enter correct amount e.g. 50");
+  let susu=g.susu||{paid:{},round:1};
+  susu.amount=amount;
+  await db.collection("groups").doc(g.id).update({susu});
+  alert("Susu amount set: GH₵"+amount+" per person 💰");
+}
+async function toggleSusuPaid(uid){
+  let g=currentGroup();
+  let susu=g.susu||{amount:0,paid:{},round:1};
+  susu.paid=susu.paid||{};
+  susu.paid[uid]=!susu.paid[uid];
+  await db.collection("groups").doc(g.id).update({susu});
+}
+async function resetSusu(){
+  let g=currentGroup();
+  if(!confirm("Start new round? Everybody go reset to never pay."))return;
+  let susu=g.susu||{amount:0,paid:{},round:1};
+  susu.paid={};
+  susu.round=(susu.round||1)+1;
+  await db.collection("groups").doc(g.id).update({susu});
+  alert("Round "+susu.round+" don start 🔄");
+}
+
+// ===== LOGIN / REGISTER =====
 function showLogin(){
   $("registerView").classList.add("hidden");
   $("loginView").classList.remove("hidden");
@@ -323,7 +464,7 @@ function showRegister(){
 function showSettings(){
   hideAll();$("settingsView").classList.remove("hidden");
   $("backBtn").classList.remove("hidden");
-  ["saveBtn","disappearBtn","groupBtn","searchBtn","callBtn","blockBtn"].forEach(id=>$(id).classList.add("hidden"));
+  ["saveBtn","disappearBtn","groupBtn","searchBtn","callBtn","blockBtn","susuBtn"].forEach(id=>$(id).classList.add("hidden"));
   $("title").innerText="⚙️ Settings";
   $("setName").value=myData.name||"";
   $("setPhone").innerText=myData.phone+"  (give am only people wey you wan make dem chat you 🔐)";
@@ -548,6 +689,7 @@ async function sendBroadcastUI(){
 }
 
 async function forwardMsg(m){
+  if(m.capsuleUntil&&Date.now()<m.capsuleUntil&&m.sender!==me.uid)return alert("Capsule still lock 🔒");
   let targets=[
     ...allUsers.filter(u=>myContacts().includes(u.uid)).map(u=>({label:u.name,type:"dm",id:u.uid})),
     ...allGroups.map(g=>({label:"👥 "+g.name,type:"group",id:g.id}))
@@ -657,7 +799,8 @@ auth.onAuthStateChanged(async user=>{
     renderAll();
   });
   db.collection("groups").where("members","array-contains",me.uid).onSnapshot(snap=>{
-    allGroups=snap.docs.map(d=>({id:d.id,...d.data()}));renderAll();
+    allGroups=snap.docs.map(d=>({id:d.id,...d.data()}));
+    renderAll();renderSusu();
   });
   db.collection("status").orderBy("createdAt","desc").limit(50).onSnapshot(snap=>{
     allStatus=snap.docs.map(d=>({id:d.id,...d.data()})).filter(s=>Date.now()-s.createdAt<86400000);
@@ -726,14 +869,14 @@ function renderAll(){
   }).join(""):"<p><small>No contact yet. Tap ➕ Add contact by number.</small></p>";
 }
 
-function hideAll(){["usersView","groupView","chatView","broadcastView","settingsView"].forEach(id=>$(id).classList.add("hidden"));}
+function hideAll(){["usersView","groupView","chatView","broadcastView","settingsView","susuView"].forEach(id=>$(id).classList.add("hidden"));}
 function showUsers(){
   current=null;replyTo=null;chatFilter="";$("replyBar").classList.add("hidden");
   if(unsubMsgs)unsubMsgs();
   if(unsubParent)unsubParent();
   hideAll();
   $("usersView").classList.remove("hidden");
-  ["backBtn","blockBtn","callBtn","searchBtn","groupBtn","disappearBtn","saveBtn"].forEach(id=>$(id).classList.add("hidden"));
+  ["backBtn","blockBtn","callBtn","searchBtn","groupBtn","disappearBtn","saveBtn","susuBtn"].forEach(id=>$(id).classList.add("hidden"));
   $("title").innerText="💬 MyChat";
   renderAll();
 }
@@ -751,7 +894,7 @@ async function createGroup(){
   let members=[...document.querySelectorAll(".memberCheck:checked")].map(c=>c.value);
   if(!name)return alert("Enter group name");
   if(!members.length)return alert("Select at least one person");
-  let ref=await db.collection("groups").add({name,members:[me.uid,...members],createdBy:me.uid,lastText:"Group created",lastAt:Date.now(),unread:{},typing:{}});
+  let ref=await db.collection("groups").add({name,members:[me.uid,...members],createdBy:me.uid,lastText:"Group created",lastAt:Date.now(),unread:{},typing:{},susu:{amount:0,paid:{},round:1}});
   openGroup(ref.id);
 }
 function parentRef(){
@@ -768,6 +911,7 @@ function openChat(uid){
   $("blockBtn").classList.remove("hidden");
   $("callBtn").classList.remove("hidden");
   $("groupBtn").classList.add("hidden");
+  $("susuBtn").classList.add("hidden");
   $("saveBtn").classList.toggle("hidden",myContacts().includes(uid));
   openMessages(u.name+" • "+lastSeenText(u));
 }
@@ -779,6 +923,7 @@ function openGroup(id){
   $("callBtn").classList.add("hidden");
   $("saveBtn").classList.add("hidden");
   $("groupBtn").classList.remove("hidden");
+  $("susuBtn").classList.remove("hidden");
   openMessages(current.title);
 }
 function openMessages(title){
@@ -827,7 +972,9 @@ function renderMessages(){
     let fwd=m.forwarded?"<div class='fwd'>↪️ Forwarded</div>":"";
     let quote=m.replyTo?"<div class='quote'><b>"+esc(m.replyTo.name)+"</b><br>"+esc(m.replyTo.text)+"</div>":"";
     let body="";
-    if(m.poll){
+    if(m.capsuleUntil&&Date.now()<m.capsuleUntil&&!mine){
+      body="<div class='capsule'>🔒<br><b>Time Capsule</b><br>Opens "+new Date(m.capsuleUntil).toLocaleString()+"</div>";
+    }else if(m.poll){
       let votes=m.poll.votes||{};
       let total=Object.keys(votes).length;
       body="<b>📊 "+esc(m.poll.question)+"</b>"+
@@ -843,7 +990,13 @@ function renderMessages(){
       else if(mine)body="👁️ <i>View once photo sent</i>";
       else body="<button class='pollBtn' onclick='event.stopPropagation();viewOncePhoto(\""+m.id+"\")'>👁️ Tap to view once</button>";
     }else{
-      body=(m.image?"<img src='"+m.image+"' onclick='event.stopPropagation();viewFullImage(this.src)'>":"")+
+      let capsuleTag=m.capsuleUntil
+        ? (Date.now()<m.capsuleUntil
+            ? "<div class='fwd'>🔒 Capsule, opens "+new Date(m.capsuleUntil).toLocaleString()+"</div>"
+            : "<div class='fwd'>🔓 Time Capsule opened</div>")
+        : "";
+      body=capsuleTag+
+           (m.image?"<img src='"+m.image+"' onclick='event.stopPropagation();viewFullImage(this.src)'>":"")+
            (m.audio?"<audio controls src='"+m.audio+"' onclick='event.stopPropagation()'></audio>":"")+
            esc(m.text||"")+(m.edited?" <i><small>(edited)</small></i>":"");
     }
@@ -865,6 +1018,8 @@ function searchInChat(){
 }
 async function msgMenu(id){
   let m=msgCache[id],mine=m.sender===me.uid;
+  if(m.capsuleUntil&&Date.now()<m.capsuleUntil&&!mine)
+    return alert("🔒 Time Capsule still lock. E go open "+new Date(m.capsuleUntil).toLocaleString());
   let choice=prompt("1 = React ❤️😂👍😮😢🙏\n2 = Reply\n3 = Star ⭐\n4 = Forward ↪️"+(mine&&m.text?"\n5 = Edit ✏️":"")+(mine?"\n6 = Delete":""));
   if(choice==="1"){
     let emoji=prompt("Type one: ❤️ 😂 👍 😮 😢 🙏");
