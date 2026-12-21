@@ -9,14 +9,15 @@
 *{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;background:#ece5dd}
 .wrap{max-width:520px;margin:auto;height:100dvh;background:#fff;display:flex;flex-direction:column}
 .head{background:#075e54;color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center}
-.head h1{font-size:22px;margin:0}.head button{background:rgba(255,255,255,.2);color:#fff;border:0;padding:8px 12px;border-radius:20px}
+.head h1{font-size:21px;margin:0}.head button{background:rgba(255,255,255,.2);color:#fff;border:0;padding:8px 11px;border-radius:20px}
 .body{padding:16px;overflow-y:auto;flex:1}
 input{width:100%;padding:14px;margin:7px 0;border:1px solid #ccc;border-radius:12px;font-size:16px}
 .btn{width:100%;padding:14px;margin:7px 0;border:0;border-radius:12px;background:#25d366;color:#fff;font-weight:bold;font-size:16px}
 .alt{background:#fff;color:#075e54;border:1px solid #075e54}
 .user{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid #eee;cursor:pointer}
-.avatar{width:48px;height:48px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px;flex-shrink:0;position:relative}
-.dot{position:absolute;right:0;bottom:0;width:14px;height:14px;border-radius:50%;background:#bbb;border:2px solid #fff}
+.avatar{width:48px;height:48px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px;flex-shrink:0;position:relative;overflow:visible}
+.avatar img{width:48px;height:48px;border-radius:50%;object-fit:cover}
+.dot{position:absolute;right:0;bottom:0;width:14px;height:14px;border-radius:50%;background:#bbb;border:2px solid #fff;z-index:2}
 .dot.on{background:#25d366}
 .badge{background:#25d366;color:#fff;border-radius:50%;min-width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:bold;margin-left:auto;padding:0 6px}
 small{color:#777}.hidden{display:none!important}
@@ -25,15 +26,22 @@ small{color:#777}.hidden{display:none!important}
 .me{background:#dcf8c6;float:right}.them{background:#fff;float:left}
 .msg small{display:block;text-align:right;font-size:11px;margin-top:3px}
 .msg img{max-width:100%;border-radius:10px;display:block}
+.msg audio{max-width:220px}
 .sender{font-size:12px;font-weight:bold;color:#075e54}
-.sendbar{display:flex;gap:8px;padding:10px;background:#f0f0f0;align-items:center}
+.sendbar{display:flex;gap:6px;padding:10px;background:#f0f0f0;align-items:center}
 .sendbar input{margin:0;border-radius:24px}
-.sendbar button{width:52px;height:52px;border:0;border-radius:50%;background:#25d366;color:#fff;font-size:20px;flex-shrink:0}
+.sendbar button{width:48px;height:48px;border:0;border-radius:50%;background:#25d366;color:#fff;font-size:19px;flex-shrink:0}
 .sendbar .pic{background:#fff;color:#075e54;border:1px solid #ccc}
+.sendbar .rec{background:#e53935}
 .back{background:none!important;border:0;color:#fff;font-size:22px;padding:0 8px 0 0}
 .check{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid #eee}
 .check input{width:auto}
 h3{margin:18px 0 4px;color:#075e54}
+.statusRow{display:flex;gap:14px;overflow-x:auto;padding:8px 0}
+.statusItem{text-align:center;font-size:12px;cursor:pointer;flex-shrink:0;width:64px}
+.statusItem .avatar{margin:auto;border:3px solid #25d366}
+#statusView{position:fixed;inset:0;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;z-index:9;text-align:center}
+#statusView img{max-width:100%;max-height:75vh;border-radius:12px}
 </style></head><body><div class="wrap">
 
 <div class="head" id="head">
@@ -42,6 +50,7 @@ h3{margin:18px 0 4px;color:#075e54}
 <h1 id="title">💬 MyChat</h1>
 </div>
 <div>
+<button id="blockBtn" class="hidden" onclick="blockCurrent()">🚫</button>
 <button id="settingsBtn" class="hidden" onclick="settings()">⚙️</button>
 <button id="logoutBtn" class="hidden" onclick="logout()">Logout</button>
 </div>
@@ -59,6 +68,8 @@ h3{margin:18px 0 4px;color:#075e54}
 
 <div class="body hidden" id="usersView">
 <input id="search" placeholder="🔍 Search name or phone..." oninput="renderAll()">
+<h3>Status</h3>
+<div class="statusRow" id="statusRow"></div>
 <button class="btn" onclick="showCreateGroup()">➕ Create Group</button>
 <h3>Groups</h3><div id="groups"></div>
 <h3>People</h3><div id="users"></div>
@@ -77,12 +88,18 @@ h3{margin:18px 0 4px;color:#075e54}
 <div class="sendbar">
 <button class="pic" onclick="document.getElementById('picInput').click()">📷</button>
 <input type="file" id="picInput" accept="image/*" class="hidden" onchange="sendPicture(this)">
-<input id="msgInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendMsg()">
+<input id="msgInput" placeholder="Type a message..." oninput="typing()" onkeydown="if(event.key==='Enter')sendMsg()">
+<button id="micBtn" class="pic" onclick="toggleRecord()">🎤</button>
 <button onclick="sendMsg()">➤</button>
 </div>
 </div>
 
 </div>
+
+<div id="statusView" class="hidden" onclick="this.classList.add('hidden')"></div>
+<input type="file" id="profileInput" accept="image/*" class="hidden" onchange="setProfilePic(this)">
+<input type="file" id="statusInput" accept="image/*" class="hidden" onchange="postStatusPic(this)">
+
 <script>
 firebase.initializeApp({
   apiKey: "AIzaSyB59-GJtaU9_UsaPRUpviDyWKwHZ3sMTnM",
@@ -93,9 +110,9 @@ firebase.initializeApp({
   appId: "1:746446900219:web:3223cea3ef979ecf5e995e"
 });
 const auth=firebase.auth(), db=firebase.firestore();
-let me=null, myData=null, allUsers=[], allGroups=[], chatMeta={}, groupMeta={};
-let current=null; // {type:"dm"|"group", id, title}
-let unsubMsgs=null;
+let me=null,myData=null,allUsers=[],allGroups=[],allStatus=[],chatMeta={};
+let current=null,unsubMsgs=null,unsubParent=null,lastTyping=0;
+let recorder=null,recChunks=[];
 
 function $(i){return document.getElementById(i);}
 function esc(s){let d=document.createElement("div");d.innerText=s||"";return d.innerHTML;}
@@ -104,31 +121,30 @@ let savedColor=localStorage.getItem("THEME");
 if(savedColor) $("head").style.background=savedColor;
 
 async function signup(){
-  let name=$("name").value.trim(), phone=$("phone").value.trim(), pass=$("password").value;
-  if(!name) return alert("Enter your name");
-  if(!validPhone(phone)) return alert("Enter correct phone e.g. 0257831469");
-  if(pass.length<6) return alert("Password must reach 6 characters");
+  let name=$("name").value.trim(),phone=$("phone").value.trim(),pass=$("password").value;
+  if(!name)return alert("Enter your name");
+  if(!validPhone(phone))return alert("Enter correct phone e.g. 0257831469");
+  if(pass.length<6)return alert("Password must reach 6 characters");
   try{
     let cred=await auth.createUserWithEmailAndPassword(phone+"@mychat.com",pass);
-    await db.collection("users").doc(cred.user.uid).set({name,phone,lastSeen:Date.now(),createdAt:Date.now()});
-  }catch(e){ alert(e.code==="auth/email-already-in-use"?"This number don register, tap Login":e.message); }
+    await db.collection("users").doc(cred.user.uid).set({name,phone,photo:"",blocked:[],lastSeen:Date.now(),createdAt:Date.now()});
+  }catch(e){alert(e.code==="auth/email-already-in-use"?"This number don register, tap Login":e.message);}
 }
 async function login(){
-  let phone=$("phone").value.trim(), pass=$("password").value;
-  if(!validPhone(phone)) return alert("Enter correct phone e.g. 0257831469");
-  try{ await auth.signInWithEmailAndPassword(phone+"@mychat.com",pass); }
-  catch(e){ alert("Login fail. Check number/password, or create account first."); }
+  let phone=$("phone").value.trim(),pass=$("password").value;
+  if(!validPhone(phone))return alert("Enter correct phone e.g. 0257831469");
+  try{await auth.signInWithEmailAndPassword(phone+"@mychat.com",pass);}
+  catch(e){alert("Login fail. Check number/password, or create account first.");}
 }
-function logout(){ auth.signOut(); location.reload(); }
+function logout(){auth.signOut();location.reload();}
 
 auth.onAuthStateChanged(async user=>{
-  if(!user) return;
+  if(!user)return;
   me=user;
-  let ref=db.collection("users").doc(user.uid);
-  let doc=await ref.get();
+  let ref=db.collection("users").doc(user.uid),doc=await ref.get();
   if(!doc.exists){
     let phone=user.email.split("@")[0];
-    await ref.set({name:phone,phone,lastSeen:Date.now(),createdAt:Date.now()});
+    await ref.set({name:phone,phone,photo:"",blocked:[],lastSeen:Date.now(),createdAt:Date.now()});
     doc=await ref.get();
   }
   myData=doc.data();
@@ -137,161 +153,265 @@ auth.onAuthStateChanged(async user=>{
   $("settingsBtn").classList.remove("hidden");
   showUsers();
   const beat=()=>ref.update({lastSeen:Date.now()}).catch(()=>{});
-  beat(); setInterval(beat,15000);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)beat();});
+  beat();setInterval(beat,15000);
 
   db.collection("users").onSnapshot(snap=>{
     allUsers=snap.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>u.uid!==me.uid);
     let mine=snap.docs.find(d=>d.id===me.uid);
-    if(mine) myData=mine.data();
+    if(mine)myData=mine.data();
     renderAll();
   });
   db.collection("chats").where("participants","array-contains",me.uid).onSnapshot(snap=>{
     chatMeta={};
-    snap.docs.forEach(d=>{let c=d.data();let other=c.participants.find(p=>p!==me.uid);chatMeta[other]=c;});
+    snap.docs.forEach(d=>{let c=d.data();chatMeta[c.participants.find(p=>p!==me.uid)]=c;});
     renderAll();
   });
   db.collection("groups").where("members","array-contains",me.uid).onSnapshot(snap=>{
-    allGroups=snap.docs.map(d=>({id:d.id,...d.data()}));
+    allGroups=snap.docs.map(d=>({id:d.id,...d.data()}));renderAll();
+  });
+  db.collection("status").orderBy("createdAt","desc").limit(50).onSnapshot(snap=>{
+    allStatus=snap.docs.map(d=>({id:d.id,...d.data()}))
+      .filter(s=>Date.now()-s.createdAt<24*60*60*1000);
     renderAll();
   });
 });
 
-function isOnline(u){return u.lastSeen && Date.now()-u.lastSeen<40000;}
-function badge(n){return n? "<div class='badge'>"+n+"</div>":"";}
+function isOnline(u){return u.lastSeen&&Date.now()-u.lastSeen<40000;}
+function badge(n){return n?"<div class='badge'>"+n+"</div>":"";}
+function avatarHTML(u){
+  let inner=u.photo?"<img src='"+u.photo+"'>":esc((u.name||"?")[0].toUpperCase());
+  return "<div class='avatar'>"+inner+"<span class='dot "+(isOnline(u)?"on":"")+"'></span></div>";
+}
 
 function renderAll(){
-  if(!me) return;
+  if(!me||!myData)return;
+  let blocked=myData.blocked||[];
+  // Status
+  let latest={};
+  allStatus.forEach(s=>{if(!latest[s.uid])latest[s.uid]=s;});
+  $("statusRow").innerHTML=
+    "<div class='statusItem' onclick='postStatus()'><div class='avatar'>➕</div>My Status</div>"+
+    Object.values(latest).filter(s=>s.uid!==me.uid&&!blocked.includes(s.uid)).map(s=>{
+      let u=allUsers.find(x=>x.uid===s.uid)||{name:s.name,photo:s.photo};
+      return "<div class='statusItem' onclick='viewStatus(\""+s.id+"\")'>"+avatarHTML(u)+esc(s.name)+"</div>";
+    }).join("");
+
   let q=($("search").value||"").toLowerCase();
   let groups=allGroups.filter(g=>g.name.toLowerCase().includes(q));
   $("groups").innerHTML=groups.length?groups.map(g=>
     "<div class='user' onclick='openGroup(\""+g.id+"\")'><div class='avatar'>👥</div><div><b>"+esc(g.name)+"</b><br><small>"+esc(g.lastText||g.members.length+" members")+"</small></div>"+badge(g.unread&&g.unread[me.uid])+"</div>"
   ).join(""):"<p><small>No group yet.</small></p>";
 
-  let list=allUsers.filter(u=>u.name.toLowerCase().includes(q)||u.phone.includes(q));
+  let list=allUsers.filter(u=>!blocked.includes(u.uid)&&(u.name.toLowerCase().includes(q)||u.phone.includes(q)));
   $("users").innerHTML=list.length?list.map(u=>{
     let meta=chatMeta[u.uid]||{};
-    return "<div class='user' onclick='openChat(\""+u.uid+"\")'><div class='avatar'>"+esc(u.name[0].toUpperCase())+"<span class='dot "+(isOnline(u)?"on":"")+"'></span></div><div><b>"+esc(u.name)+"</b><br><small>"+esc(meta.lastText||(isOnline(u)?"online":u.phone))+"</small></div>"+badge(meta.unread&&meta.unread[me.uid])+"</div>";
-  }).join(""):"<p><small>No user yet. Tell your friend make e register.</small></p>";
+    return "<div class='user' onclick='openChat(\""+u.uid+"\")'>"+avatarHTML(u)+"<div><b>"+esc(u.name)+"</b><br><small>"+esc(meta.lastText||(isOnline(u)?"online":u.phone))+"</small></div>"+badge(meta.unread&&meta.unread[me.uid])+"</div>";
+  }).join(""):"<p><small>No user yet.</small></p>";
 }
 
-function hideAll(){
-  ["usersView","groupView","chatView"].forEach(id=>$(id).classList.add("hidden"));
-}
+function hideAll(){["usersView","groupView","chatView"].forEach(id=>$(id).classList.add("hidden"));}
 function showUsers(){
   current=null;
-  if(unsubMsgs) unsubMsgs();
+  if(unsubMsgs)unsubMsgs();
+  if(unsubParent)unsubParent();
   hideAll();
   $("usersView").classList.remove("hidden");
   $("backBtn").classList.add("hidden");
+  $("blockBtn").classList.add("hidden");
   $("title").innerText="💬 MyChat";
   renderAll();
 }
 function showCreateGroup(){
-  hideAll();
-  $("groupView").classList.remove("hidden");
-  $("backBtn").classList.remove("hidden");
-  $("title").innerText="New Group";
-  $("groupMembers").innerHTML=allUsers.length?allUsers.map(u=>
+  hideAll();$("groupView").classList.remove("hidden");
+  $("backBtn").classList.remove("hidden");$("title").innerText="New Group";
+  let blocked=myData.blocked||[];
+  $("groupMembers").innerHTML=allUsers.filter(u=>!blocked.includes(u.uid)).map(u=>
     "<label class='check'><input type='checkbox' class='memberCheck' value='"+u.uid+"'><b>"+esc(u.name)+"</b><small>"+esc(u.phone)+"</small></label>"
-  ).join(""):"<p><small>No user to add yet.</small></p>";
+  ).join("")||"<p><small>No user to add yet.</small></p>";
 }
 async function createGroup(){
   let name=$("groupName").value.trim();
   let members=[...document.querySelectorAll(".memberCheck:checked")].map(c=>c.value);
-  if(!name) return alert("Enter group name");
-  if(!members.length) return alert("Select at least one person");
-  let ref=await db.collection("groups").add({
-    name, members:[me.uid,...members], createdBy:me.uid,
-    lastText:"Group created", lastAt:Date.now(), unread:{}
-  });
+  if(!name)return alert("Enter group name");
+  if(!members.length)return alert("Select at least one person");
+  let ref=await db.collection("groups").add({name,members:[me.uid,...members],createdBy:me.uid,lastText:"Group created",lastAt:Date.now(),unread:{},typing:{}});
   openGroup(ref.id);
 }
 
+function parentRef(){
+  return current.type==="dm"?db.collection("chats").doc(current.id):db.collection("groups").doc(current.id);
+}
 function openChat(uid){
   let u=allUsers.find(x=>x.uid===uid);
+  if((u.blocked||[]).includes(me.uid))return alert("You no fit chat this person.");
   let chatId=[me.uid,uid].sort().join("_");
   current={type:"dm",id:chatId,other:uid,title:u.name};
   db.collection("chats").doc(chatId).set({participants:[me.uid,uid],["unread."+me.uid]:0},{merge:true});
-  openMessages(db.collection("chats").doc(chatId).collection("messages"),u.name+(isOnline(u)?" • online":""));
+  $("blockBtn").classList.remove("hidden");
+  openMessages(u.name+(isOnline(u)?" • online":""));
 }
 function openGroup(id){
   let g=allGroups.find(x=>x.id===id);
-  current={type:"group",id:id,title:g?g.name:"Group"};
+  current={type:"group",id,title:g?g.name:"Group"};
   db.collection("groups").doc(id).update({["unread."+me.uid]:0}).catch(()=>{});
-  openMessages(db.collection("groups").doc(id).collection("messages"),current.title);
+  $("blockBtn").classList.add("hidden");
+  openMessages(current.title);
 }
-function openMessages(col,title){
-  hideAll();
-  $("chatView").classList.remove("hidden");
-  $("backBtn").classList.remove("hidden");
-  $("title").innerText=title;
-  if(unsubMsgs) unsubMsgs();
-  unsubMsgs=col.orderBy("createdAt").onSnapshot(snap=>{
+function openMessages(title){
+  hideAll();$("chatView").classList.remove("hidden");
+  $("backBtn").classList.remove("hidden");$("title").innerText=title;
+  if(unsubMsgs)unsubMsgs();
+  if(unsubParent)unsubParent();
+  // Typing listener
+  unsubParent=parentRef().onSnapshot(doc=>{
+    if(!doc.exists||!current)return;
+    let typing=doc.data().typing||{};
+    let someone=Object.entries(typing).some(([uid,t])=>uid!==me.uid&&Date.now()-t<3500);
+    $("title").innerText=someone?current.title+" • typing...":title;
+  });
+  unsubMsgs=parentRef().collection("messages").orderBy("createdAt").onSnapshot(snap=>{
     $("messages").innerHTML=snap.docs.map(d=>{
-      let m=d.data();
+      let m=d.data(),mine=m.sender===me.uid;
       let time=new Date(m.createdAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-      let sender=(current.type==="group"&&m.sender!==me.uid)?"<div class='sender'>"+esc(m.senderName||"")+"</div>":"";
+      let sender=(current.type==="group"&&!mine)?"<div class='sender'>"+esc(m.senderName||"")+"</div>":"";
       let img=m.image?"<img src='"+m.image+"'>":"";
-      return "<div class='msg "+(m.sender===me.uid?"me":"them")+"'>"+sender+img+esc(m.text||"")+"<small>"+time+"</small></div>";
+      let audio=m.audio?"<audio controls src='"+m.audio+"'></audio>":"";
+      let del=mine?" onclick='deleteMsg(\""+d.id+"\")' title='Tap to delete'":"";
+      return "<div class='msg "+(mine?"me":"them")+"'"+del+">"+sender+img+audio+esc(m.text||"")+"<small>"+time+(mine?" • tap delete":"")+"</small></div>";
     }).join("");
     $("messages").scrollTop=$("messages").scrollHeight;
   });
 }
+async function deleteMsg(id){
+  if(confirm("Delete this message?"))await parentRef().collection("messages").doc(id).delete();
+}
+function typing(){
+  if(!current||Date.now()-lastTyping<2000)return;
+  lastTyping=Date.now();
+  parentRef().set({["typing."+me.uid]:Date.now()},{merge:true}).catch(()=>{});
+}
 
-async function deliver(data, preview){
-  if(!current) return;
-  let parent, col;
+async function deliver(data,preview){
+  if(!current)return;
+  let parent=parentRef();
   if(current.type==="dm"){
-    parent=db.collection("chats").doc(current.id);
-    col=parent.collection("messages");
-    let snap=await parent.get();
-    let unread=(snap.exists&&snap.data().unread)||{};
-    unread[current.other]=(unread[current.other]||0)+1;
-    unread[me.uid]=0;
+    let other=allUsers.find(u=>u.uid===current.other);
+    if(other&&(other.blocked||[]).includes(me.uid))return alert("You no fit chat this person.");
+    let snap=await parent.get(),unread=(snap.exists&&snap.data().unread)||{};
+    unread[current.other]=(unread[current.other]||0)+1;unread[me.uid]=0;
     await parent.set({participants:[me.uid,current.other],lastText:preview,lastAt:Date.now(),unread},{merge:true});
   }else{
-    parent=db.collection("groups").doc(current.id);
-    col=parent.collection("messages");
-    let snap=await parent.get();
-    let g=snap.data(), unread=g.unread||{};
-    g.members.forEach(m=>{ if(m!==me.uid) unread[m]=(unread[m]||0)+1; });
+    let snap=await parent.get(),g=snap.data(),unread=g.unread||{};
+    g.members.forEach(m=>{if(m!==me.uid)unread[m]=(unread[m]||0)+1;});
     unread[me.uid]=0;
     await parent.update({lastText:preview,lastAt:Date.now(),unread});
   }
-  await col.add({sender:me.uid,senderName:myData.name,createdAt:Date.now(),...data});
+  await parent.collection("messages").add({sender:me.uid,senderName:myData.name,createdAt:Date.now(),...data});
 }
 async function sendMsg(){
   let text=$("msgInput").value.trim();
-  if(!text) return;
+  if(!text)return;
   $("msgInput").value="";
   await deliver({text},text);
 }
-function sendPicture(input){
-  let file=input.files[0];
-  if(!file) return;
-  let img=new Image();
-  img.onload=async()=>{
-    let scale=Math.min(1,800/img.width);
-    let canvas=document.createElement("canvas");
-    canvas.width=img.width*scale; canvas.height=img.height*scale;
-    canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-    await deliver({image:canvas.toDataURL("image/jpeg",0.7),text:""},"📷 Photo");
-    input.value="";
-  };
-  img.src=URL.createObjectURL(file);
+
+function resizeImage(file,max,quality){
+  return new Promise(resolve=>{
+    let img=new Image();
+    img.onload=()=>{
+      let scale=Math.min(1,max/img.width);
+      let c=document.createElement("canvas");
+      c.width=img.width*scale;c.height=img.height*scale;
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      resolve(c.toDataURL("image/jpeg",quality));
+    };
+    img.src=URL.createObjectURL(file);
+  });
+}
+async function sendPicture(input){
+  if(!input.files[0])return;
+  let image=await resizeImage(input.files[0],800,0.7);
+  await deliver({image,text:""},"📷 Photo");
+  input.value="";
+}
+async function setProfilePic(input){
+  if(!input.files[0])return;
+  let photo=await resizeImage(input.files[0],200,0.7);
+  await db.collection("users").doc(me.uid).update({photo});
+  alert("Profile picture don change ✅");
+  input.value="";
+}
+
+// Voice note
+async function toggleRecord(){
+  if(recorder&&recorder.state==="recording"){recorder.stop();return;}
+  try{
+    let stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    recorder=new MediaRecorder(stream);recChunks=[];
+    recorder.ondataavailable=e=>recChunks.push(e.data);
+    recorder.onstop=async()=>{
+      stream.getTracks().forEach(t=>t.stop());
+      $("micBtn").innerText="🎤";$("micBtn").classList.remove("rec");
+      let blob=new Blob(recChunks,{type:recorder.mimeType});
+      if(blob.size>650000)return alert("Voice note too long, record shorter one (under 1 minute)");
+      let reader=new FileReader();
+      reader.onload=()=>deliver({audio:reader.result,text:""},"🎤 Voice note");
+      reader.readAsDataURL(blob);
+    };
+    recorder.start();
+    $("micBtn").innerText="⏹️";$("micBtn").classList.add("rec");
+    alert("Recording... tap ⏹️ when you finish");
+  }catch(e){alert("Allow microphone first");}
+}
+
+// Status
+async function postStatus(){
+  let choice=prompt("1 = Text status\n2 = Picture status");
+  if(choice==="1"){
+    let text=prompt("Write your status:");
+    if(text)await db.collection("status").add({uid:me.uid,name:myData.name,photo:myData.photo||"",text,image:"",createdAt:Date.now()});
+  }else if(choice==="2"){$("statusInput").click();}
+}
+async function postStatusPic(input){
+  if(!input.files[0])return;
+  let image=await resizeImage(input.files[0],800,0.7);
+  await db.collection("status").add({uid:me.uid,name:myData.name,photo:myData.photo||"",text:"",image,createdAt:Date.now()});
+  input.value="";
+  alert("Status don post ✅ E go disappear after 24 hours");
+}
+function viewStatus(id){
+  let s=allStatus.find(x=>x.id===id);
+  if(!s)return;
+  $("statusView").innerHTML="<h3 style='color:#fff'>"+esc(s.name)+"</h3>"+
+    (s.image?"<img src='"+s.image+"'>":"")+
+    (s.text?"<h2>"+esc(s.text)+"</h2>":"")+
+    "<p><small>Tap anywhere to close</small></p>";
+  $("statusView").classList.remove("hidden");
+}
+
+// Block
+async function blockCurrent(){
+  if(!current||current.type!=="dm")return;
+  if(!confirm("Block "+current.title+"? E no go fit chat you again."))return;
+  let blocked=[...(myData.blocked||[]),current.other];
+  await db.collection("users").doc(me.uid).update({blocked});
+  alert(current.title+" don block 🚫");
+  showUsers();
 }
 
 async function settings(){
-  let choice=prompt("1 = Change my name\n2 = Change colour (green, blue, purple, black, red)");
+  let choice=prompt("1 = Change my name\n2 = Change colour\n3 = Profile picture\n4 = Unblock everybody");
   if(choice==="1"){
     let name=prompt("New name:",myData.name);
-    if(name){ await db.collection("users").doc(me.uid).update({name}); alert("Name don change ✅"); }
+    if(name){await db.collection("users").doc(me.uid).update({name});alert("Name don change ✅");}
   }else if(choice==="2"){
     let colors={green:"#075e54",blue:"#1565c0",purple:"#6a1b9a",black:"#222222",red:"#b71c1c"};
     let c=prompt("Type colour: green, blue, purple, black, red");
-    if(colors[c]){ localStorage.setItem("THEME",colors[c]); $("head").style.background=colors[c]; }
-    else alert("Colour no dey list");
+    if(colors[c]){localStorage.setItem("THEME",colors[c]);$("head").style.background=colors[c];}
+  }else if(choice==="3"){$("profileInput").click();}
+  else if(choice==="4"){
+    await db.collection("users").doc(me.uid).update({blocked:[]});
+    alert("Everybody don unblock ✅");
   }
 }
 </script></body></html>
