@@ -13,7 +13,7 @@
 .head{background:#075e54;color:#fff;padding:14px;display:flex;justify-content:space-between;align-items:center}
 .head h1{font-size:20px;margin:0}.head button{background:rgba(255,255,255,.2);color:#fff;border:0;padding:8px 10px;border-radius:20px;margin-left:4px}
 .body{padding:16px;overflow-y:auto;flex:1}
-input{width:100%;padding:14px;margin:7px 0;border:1px solid #ccc;border-radius:12px;font-size:16px}
+input,textarea{width:100%;padding:14px;margin:7px 0;border:1px solid #ccc;border-radius:12px;font-size:16px;font-family:Arial}
 .btn{width:100%;padding:14px;margin:7px 0;border:0;border-radius:12px;background:#25d366;color:#fff;font-weight:bold;font-size:16px}
 .alt{background:#fff;color:#075e54;border:1px solid #075e54}
 .user{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid #eee;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -61,7 +61,7 @@ h3{margin:18px 0 4px;color:#075e54}
 body.dark{background:#111}
 body.dark .wrap{background:#1f2c34;color:#e9edef}
 body.dark .body{background:#111b21}
-body.dark input{background:#2a3942;color:#fff;border-color:#2a3942}
+body.dark input,body.dark textarea{background:#2a3942;color:#fff;border-color:#2a3942}
 body.dark #messages{background:#0b141a}
 body.dark .them{background:#1f2c34;color:#e9edef}
 body.dark .me{background:#005c4b;color:#e9edef}
@@ -104,7 +104,7 @@ body.dark small{color:#8696a0}
 <div class="statusRow" id="statusRow"></div>
 <button class="btn" onclick="addContact()">➕ Add contact by number</button>
 <button class="btn alt" onclick="showCreateGroup()">➕ Create Group</button>
-<button class="btn alt" onclick="broadcast()">📢 Broadcast message</button>
+<button class="btn alt" onclick="showBroadcast()">📢 Broadcast message</button>
 <button class="btn alt" id="archiveBtn" onclick="toggleArchivedView()">📦 Archived chats</button>
 <h3>Groups</h3><div id="groups"></div>
 <h3>My Contacts</h3><div id="users"></div>
@@ -116,6 +116,17 @@ body.dark small{color:#8696a0}
 <input id="groupName" placeholder="Group name e.g. Johnson Family">
 <div id="groupMembers"></div>
 <button class="btn" onclick="createGroup()">Create Group</button>
+<button class="btn alt" onclick="showUsers()">Cancel</button>
+</div>
+
+<div class="body hidden" id="broadcastView">
+<h2>📢 Broadcast</h2>
+<p><small>Tick people wey go receive am:</small></p>
+<div id="broadcastMembers"></div>
+<textarea id="broadcastText" rows="3" placeholder="Write message (fit leave empty if na only picture)"></textarea>
+<p><small>Picture (optional):</small></p>
+<input type="file" id="broadcastFile" accept="image/*">
+<button class="btn" onclick="sendBroadcastUI()">Send Broadcast 📢</button>
 <button class="btn alt" onclick="showUsers()">Cancel</button>
 </div>
 
@@ -149,7 +160,6 @@ body.dark small{color:#8696a0}
 <input type="file" id="profileInput" accept="image/*" class="hidden" onchange="setProfilePic(this)">
 <input type="file" id="statusInput" accept="image/*" class="hidden" onchange="postStatusPic(this)">
 <input type="file" id="wallpaperInput" accept="image/*" class="hidden" onchange="setWallpaper(this)">
-<input type="file" id="broadcastInput" accept="image/*" class="hidden" onchange="broadcastPic(this)">
 
 <script>
 firebase.initializeApp({
@@ -165,7 +175,6 @@ let me=null,myData=null,allUsers=[],allGroups=[],allStatus=[],chatMeta={},msgCac
 let current=null,unsubMsgs=null,unsubParent=null,lastTyping=0,replyTo=null,chatFilter="";
 let recorder=null,recChunks=[],showArchived=false,pressTimer=null,longPressed=false;
 let viewOncePending=false,disappearingOn=false;
-let broadcastTargets=[],broadcastWithText=false;
 let pinned=JSON.parse(localStorage.getItem("PINNED")||"[]");
 let archived=JSON.parse(localStorage.getItem("ARCHIVED")||"[]");
 let muted=JSON.parse(localStorage.getItem("MUTED")||"[]");
@@ -179,11 +188,9 @@ if(savedColor)$("head").style.background=savedColor;
 if(localStorage.getItem("DARK")==="1")document.body.classList.add("dark");
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 
-// ===== CONTACTS (number privacy) =====
+// ===== CONTACTS =====
 function myContacts(){return (myData&&myData.contacts)||[];}
-function isKnown(u){
-  return myContacts().includes(u.uid)||!!chatMeta[u.uid];
-}
+function isKnown(u){return myContacts().includes(u.uid)||!!chatMeta[u.uid];}
 async function addContact(){
   let phone=prompt("Enter person phone number e.g. 0257831469");
   if(!phone)return;
@@ -322,43 +329,40 @@ async function toggleDisappearing(){
   await parentRef().set({disappearing:on},{merge:true});
   alert(on?"⏳ Disappearing ON: messages go delete after 24 hours":"Disappearing OFF");
 }
-async function broadcast(){
+
+// ===== BROADCAST (proper screen) =====
+function showBroadcast(){
   let contacts=allUsers.filter(u=>myContacts().includes(u.uid));
   if(!contacts.length)return alert("Add contact first with ➕ button");
-  let list=contacts.map((u,i)=>(i+1)+" = "+u.name).join("\n");
-  let picks=prompt("Broadcast give who? Type numbers with comma e.g. 1,3\n"+list);
-  if(!picks)return;
-  broadcastTargets=picks.split(",").map(s=>contacts[parseInt(s.trim())-1]).filter(Boolean);
-  if(!broadcastTargets.length)return;
-  let choice=prompt("1 = Text only\n2 = Picture only 📷\n3 = Picture + text 📷✍️");
-  if(choice==="1"){
-    let text=prompt("Broadcast message:");
-    if(text)await sendBroadcast(text,"");
-  }else if(choice==="2"||choice==="3"){
-    broadcastWithText=(choice==="3");
-    $("broadcastInput").click();
-  }
+  hideAll();$("broadcastView").classList.remove("hidden");
+  $("backBtn").classList.remove("hidden");
+  $("title").innerText="📢 Broadcast";
+  $("broadcastText").value="";
+  $("broadcastFile").value="";
+  $("broadcastMembers").innerHTML=contacts.map(u=>
+    "<label class='check'><input type='checkbox' class='broadcastCheck' value='"+u.uid+"'><b>"+esc(u.name)+"</b><small>"+esc(u.phone)+"</small></label>"
+  ).join("");
 }
-async function broadcastPic(input){
-  if(!input.files[0])return;
-  let image=await resizeImage(input.files[0],800,0.7);
-  let text=broadcastWithText?(prompt("Write text join picture:")||""):"";
-  input.value="";
-  await sendBroadcast(text,image);
-}
-async function sendBroadcast(text,image){
+async function sendBroadcastUI(){
+  let ids=[...document.querySelectorAll(".broadcastCheck:checked")].map(c=>c.value);
+  if(!ids.length)return alert("Tick at least one person");
+  let text=$("broadcastText").value.trim();
+  let file=$("broadcastFile").files[0];
+  if(!text&&!file)return alert("Write text or choose picture");
+  let image=file?await resizeImage(file,800,0.7):"";
   let preview=image?"📷 Photo":text;
-  for(let u of broadcastTargets){
-    let chatId=[me.uid,u.uid].sort().join("_");
+  for(let uid of ids){
+    let chatId=[me.uid,uid].sort().join("_");
     let ref=db.collection("chats").doc(chatId);
     let snap=await ref.get(),unread=(snap.exists&&snap.data().unread)||{};
-    unread[u.uid]=(unread[u.uid]||0)+1;
-    await ref.set({participants:[me.uid,u.uid],lastText:preview,lastAt:Date.now(),unread},{merge:true});
+    unread[uid]=(unread[uid]||0)+1;
+    await ref.set({participants:[me.uid,uid],lastText:preview,lastAt:Date.now(),unread},{merge:true});
     await ref.collection("messages").add({sender:me.uid,senderName:myData.name,createdAt:Date.now(),read:false,text,image});
   }
-  alert("Broadcast sent give "+broadcastTargets.length+" person 📢✅");
-  broadcastTargets=[];
+  alert("Broadcast sent give "+ids.length+" person 📢✅");
+  showUsers();
 }
+
 async function forwardMsg(m){
   let targets=[
     ...allUsers.filter(u=>myContacts().includes(u.uid)).map(u=>({label:u.name,type:"dm",id:u.uid})),
@@ -507,12 +511,14 @@ function renderAll(){
   let blocked=myData.blocked||[];
   let latest={};
   allStatus.forEach(s=>{if(!latest[s.uid])latest[s.uid]=s;});
-  $("statusRow").innerHTML=
-    "<div class='statusItem' onclick='postStatus()'><div class='avatar'>➕</div>My Status</div>"+
+  let myLatest=latest[me.uid];
+  let myStatusHTML=myLatest
+    ? "<div class='statusItem' onclick='myStatusMenu()'>"+avatarHTML(myData)+"My Status<br>👁️ "+((myLatest.viewers||[]).length)+"</div>"
+    : "<div class='statusItem' onclick='postStatus()'><div class='avatar'>➕</div>My Status</div>";
+  $("statusRow").innerHTML=myStatusHTML+
     Object.values(latest).filter(s=>{
       let u=allUsers.find(x=>x.uid===s.uid);
       if(!u||s.uid===me.uid||blocked.includes(s.uid))return false;
-      // Show if: you save am, OR una don chat, OR e save your number
       return isKnown(u)||(u.contacts||[]).includes(me.uid);
     }).map(s=>{
       let u=allUsers.find(x=>x.uid===s.uid);
@@ -531,7 +537,7 @@ function renderAll(){
   }).join(""):"<p><small>No contact yet. Tap ➕ Add contact by number.</small></p>";
 }
 
-function hideAll(){["usersView","groupView","chatView"].forEach(id=>$(id).classList.add("hidden"));}
+function hideAll(){["usersView","groupView","chatView","broadcastView"].forEach(id=>$(id).classList.add("hidden"));}
 function showUsers(){
   current=null;replyTo=null;chatFilter="";$("replyBar").classList.add("hidden");
   if(unsubMsgs)unsubMsgs();
@@ -772,27 +778,56 @@ async function toggleRecord(){
     alert("Recording... tap ⏹️ when you finish");
   }catch(e){alert("Allow microphone first");}
 }
+
+// ===== STATUS + VIEWERS =====
 async function postStatus(){
   let choice=prompt("1 = Text status\n2 = Picture status");
   if(choice==="1"){
     let text=prompt("Write your status:");
-    if(text)await db.collection("status").add({uid:me.uid,name:myData.name,photo:myData.photo||"",text,image:"",createdAt:Date.now()});
+    if(text)await db.collection("status").add({uid:me.uid,name:myData.name,photo:myData.photo||"",text,image:"",viewers:[],createdAt:Date.now()});
   }else if(choice==="2")$("statusInput").click();
 }
 async function postStatusPic(input){
   if(!input.files[0])return;
   let image=await resizeImage(input.files[0],800,0.7);
-  await db.collection("status").add({uid:me.uid,name:myData.name,photo:myData.photo||"",text:"",image,createdAt:Date.now()});
+  await db.collection("status").add({uid:me.uid,name:myData.name,photo:myData.photo||"",text:"",image,viewers:[],createdAt:Date.now()});
   input.value="";alert("Status don post ✅");
 }
-function viewStatus(id){
+function myStatusMenu(){
+  let mine=allStatus.filter(s=>s.uid===me.uid);
+  if(!mine.length)return postStatus();
+  let latest=mine[0];
+  let choice=prompt("1 = See who viewed 👁️ ("+((latest.viewers||[]).length)+")\n2 = View my status\n3 = Post new status");
+  if(choice==="1"){
+    let viewers=latest.viewers||[];
+    if(!viewers.length)return alert("Nobody don view your status yet 👀");
+    let names=viewers.map(uid=>{
+      let u=allUsers.find(x=>x.uid===uid);
+      return "👁️ "+(u?u.name+" ("+u.phone+")":"Unknown");
+    });
+    alert("Viewed by "+viewers.length+" person:\n\n"+names.join("\n"));
+  }else if(choice==="2"){
+    viewStatus(latest.id,true);
+  }else if(choice==="3"){
+    postStatus();
+  }
+}
+function viewStatus(id,isMine){
   let s=allStatus.find(x=>x.id===id);
   if(!s)return;
+  if(s.uid!==me.uid){
+    // Mark say I don view am
+    db.collection("status").doc(id).update({
+      viewers:firebase.firestore.FieldValue.arrayUnion(me.uid)
+    }).catch(()=>{});
+  }
   $("statusView").innerHTML="<h3 style='color:#fff'>"+esc(s.name)+"</h3>"+
     (s.image?"<img src='"+s.image+"'>":"")+(s.text?"<h2>"+esc(s.text)+"</h2>":"")+
+    (isMine?"<p>👁️ "+((s.viewers||[]).length)+" view(s)</p>":"")+
     "<p><small>Tap anywhere to close</small></p>";
   $("statusView").classList.remove("hidden");
 }
+
 async function blockCurrent(){
   if(!current||current.type!=="dm")return;
   if(!confirm("Block "+current.title+"?"))return;
