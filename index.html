@@ -1093,9 +1093,7 @@ function avatarHTML(u){
   let inner=u.photo?"<img src='"+u.photo+"'>":esc((u.name||"?")[0].toUpperCase());
   return "<div class='avatar'>"+inner+"<span class='dot "+(isOnline(u)?"on":"")+"'></span></div>";
 }
-function sortPinned(list,idFn){
-  return list.sort((a,b)=>(pinned.includes(idFn(b))?1:0)-(pinned.includes(idFn(a))?1:0));
-}
+function sortPinned(arr,idFn){return arr.slice().sort((a,b)=>(pinned.includes(idFn(b))-pinned.includes(idFn(a)))||(((b.lastAt||(chatMeta[idFn(b)]||{}).lastAt)||0)-((a.lastAt||(chatMeta[idFn(a)]||{}).lastAt)||0)));}
 function renderAll(){
   if(!me||!myData)return;
   let blocked=myData.blocked||[];
