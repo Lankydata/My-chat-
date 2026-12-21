@@ -13,7 +13,7 @@
 .head{background:#075e54;color:#fff;padding:14px;display:flex;justify-content:space-between;align-items:center}
 .head h1{font-size:20px;margin:0}.head button{background:rgba(255,255,255,.2);color:#fff;border:0;padding:8px 10px;border-radius:20px;margin-left:4px}
 .body{padding:16px;overflow-y:auto;flex:1}
-input,textarea{width:100%;padding:14px;margin:7px 0;border:1px solid #ccc;border-radius:12px;font-size:16px;font-family:Arial}
+input,textarea,select{width:100%;padding:14px;margin:7px 0;border:1px solid #ccc;border-radius:12px;font-size:16px;font-family:Arial;background:#fff}
 .btn{width:100%;padding:14px;margin:7px 0;border:0;border-radius:12px;background:#25d366;color:#fff;font-weight:bold;font-size:16px;cursor:pointer;text-align:center;display:block}
 .alt{background:#fff;color:#075e54;border:1px solid #075e54}
 .danger{background:#e53935;color:#fff}
@@ -93,10 +93,15 @@ h3{margin:18px 0 4px;color:#075e54}
 .unblockBtn{margin-left:auto;background:#25d366;color:#fff;border:0;padding:10px 16px;border-radius:20px;font-weight:bold;cursor:pointer;flex-shrink:0}
 .susuTotal{background:linear-gradient(135deg,#00695c,#00a884);color:#fff;padding:18px;border-radius:16px;text-align:center;margin-bottom:12px}
 .susuTotal h2{margin:4px 0;font-size:32px}
+#notifPrompt{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:20;display:flex;align-items:center;justify-content:center;padding:22px}
+.notifCard{background:#fff;border-radius:24px;padding:28px 22px;max-width:380px;width:100%;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.notifCard .bell{font-size:64px}
+.notifCard h2{margin:10px 0 6px;color:#075e54}
+.notifCard p{color:#555;line-height:1.5}
 body.dark{background:#111}
 body.dark .wrap{background:#1f2c34;color:#e9edef}
 body.dark .body{background:#111b21}
-body.dark input,body.dark textarea{background:#2a3942;color:#fff;border-color:#2a3942}
+body.dark input,body.dark textarea,body.dark select{background:#2a3942;color:#fff;border-color:#2a3942}
 body.dark #messages{background:#0b141a}
 body.dark .them{background:#1f2c34;color:#e9edef}
 body.dark .me{background:#005c4b;color:#e9edef}
@@ -106,6 +111,8 @@ body.dark .inputWrap textarea{background:transparent;color:#e9edef}
 body.dark .attachBtn{background:#2a3942;color:#e9edef;border-color:#2a3942}
 body.dark .user,body.dark .check,body.dark .setRow{border-color:#2a3942}
 body.dark small{color:#8696a0}
+body.dark .notifCard{background:#1f2c34;color:#e9edef}
+body.dark .notifCard p{color:#8696a0}
 </style></head><body><div class="wrap">
 
 <div class="head" id="head">
@@ -174,6 +181,16 @@ body.dark small{color:#8696a0}
 <div class="setRow">
 <h3>🔔 Notifications</h3>
 <button class="btn alt" id="notifBtn" onclick="enableNotifications()">Enable Notifications</button>
+<p><small>Choose your notification tone:</small></p>
+<select id="toneSelect" onchange="setTone(this.value)">
+<option value="loud">🔊 Loud Ring (default)</option>
+<option value="classic">🔔 Classic Ding Ding</option>
+<option value="bell">🛎️ Bell</option>
+<option value="chime">🎵 Sweet Chime</option>
+<option value="alarm">🚨 Alarm Ring</option>
+<option value="silent">🔇 Silent (vibrate only)</option>
+</select>
+<button class="btn" onclick="playTone()">▶️ Test Tone</button>
 </div>
 <div class="setRow">
 <h3>👤 My Name</h3>
@@ -294,6 +311,16 @@ body.dark small{color:#8696a0}
 
 </div>
 
+<div id="notifPrompt" class="hidden">
+<div class="notifCard">
+<div class="bell">🔔</div>
+<h2>Allow Notifications?</h2>
+<p>Make MyChat fit alert you loud when message or call come, even when you dey another app.</p>
+<button class="btn" onclick="allowFromPrompt()">✅ Allow Notifications</button>
+<button class="btn alt" onclick="laterFromPrompt()">Later</button>
+</div>
+</div>
+
 <div id="statusView" class="hidden" onclick="this.classList.add('hidden')"></div>
 <div id="callView" class="hidden">
 <video id="remoteVideo" autoplay playsinline></video>
@@ -351,10 +378,62 @@ function autoGrow(el){
   $("micBtn").classList.toggle("hidden",hasText);
 }
 
-// ===== 🔔 NOTIFICATIONS (popup for notification bar) =====
+// ===== 🔔 NOTIFICATIONS + LOUD TONES =====
 let prevUnread={}, notifFirstLoad=true;
+const TONES={
+  loud:{type:"square",notes:[[1046,0.18],[1046,0.18],[1318,0.18],[1568,0.35],[1046,0.18],[1046,0.18],[1318,0.18],[1568,0.45]]},
+  classic:{type:"sine",notes:[[880,0.22],[660,0.22],[880,0.22],[660,0.35]]},
+  bell:{type:"triangle",notes:[[1568,0.35],[1568,0.35],[1568,0.55]]},
+  chime:{type:"sine",notes:[[784,0.2],[988,0.2],[1175,0.2],[1568,0.5]]},
+  alarm:{type:"sawtooth",notes:[[1200,0.15],[800,0.15],[1200,0.15],[800,0.15],[1200,0.15],[800,0.15],[1200,0.4]]},
+  silent:{type:"sine",notes:[]}
+};
+function myTone(){return localStorage.getItem("TONE")||"loud";}
+function setTone(t){
+  localStorage.setItem("TONE",t);
+  playTone();
+}
+let audioCtx=null;
+function playTone(){
+  if(navigator.vibrate)navigator.vibrate([300,120,300,120,500]);
+  let tone=TONES[myTone()]||TONES.loud;
+  if(!tone.notes.length)return;
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    let t=audioCtx.currentTime+0.02;
+    tone.notes.forEach(([freq,dur])=>{
+      let o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.type=tone.type;
+      o.frequency.value=freq;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(0.9,t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      o.connect(g);g.connect(audioCtx.destination);
+      o.start(t);o.stop(t+dur+0.05);
+      t+=dur+0.06;
+    });
+  }catch(e){}
+}
+function beep(){playTone();}
+function maybeShowNotifPrompt(){
+  if(!("Notification" in window))return;
+  if(Notification.permission==="granted")return;
+  if(sessionStorage.getItem("NOTIF_LATER")==="1")return;
+  $("notifPrompt").classList.remove("hidden");
+}
+function allowFromPrompt(){
+  $("notifPrompt").classList.add("hidden");
+  enableNotifications();
+}
+function laterFromPrompt(){
+  sessionStorage.setItem("NOTIF_LATER","1");
+  $("notifPrompt").classList.add("hidden");
+}
 function enableNotifications(){
   if(!("Notification" in window))return alert("This browser no support notification");
+  if(Notification.permission==="denied")
+    return alert("You don block notification before. Tap 🔒 lock icon for browser address bar → Permissions → Notifications → Allow");
   Notification.requestPermission().then(p=>{
     alert(p==="granted"?"Notifications don ON 🔔✅":"Allow notification for browser settings");
     updateNotifBtn();
@@ -366,36 +445,26 @@ function updateNotifBtn(){
   if(!b)return;
   b.innerText=("Notification" in window&&Notification.permission==="granted")
     ?"🔔 Notifications ON ✅":"Enable Notifications";
-}
-function beep(){
-  try{
-    let ctx=new (window.AudioContext||window.webkitAudioContext)();
-    let o=ctx.createOscillator(),g=ctx.createGain();
-    o.connect(g);g.connect(ctx.destination);
-    o.frequency.value=880;g.gain.value=0.08;
-    o.start();o.stop(ctx.currentTime+0.18);
-  }catch(e){}
+  let sel=$("toneSelect");
+  if(sel)sel.value=myTone();
 }
 function notifyUser(title,body){
-  beep();
-  if(navigator.vibrate)navigator.vibrate([200,100,200]);
+  playTone();
   if(!("Notification" in window)||Notification.permission!=="granted")return;
   if("serviceWorker" in navigator){
     navigator.serviceWorker.ready.then(reg=>{
       reg.showNotification(title,{
         body:body,
-        icon:"icon.png",
-        badge:"icon.png",
-        vibrate:[200,100,200],
+        vibrate:[300,120,300,120,500],
         tag:title,
         renotify:true,
         requireInteraction:false
       });
     }).catch(()=>{
-      new Notification(title,{body,icon:"icon.png"});
+      new Notification(title,{body});
     });
   }else{
-    new Notification(title,{body,icon:"icon.png"});
+    new Notification(title,{body});
   }
 }
 function updateTitle(){
@@ -866,6 +935,7 @@ auth.onAuthStateChanged(async user=>{
   $("loginView").classList.add("hidden");
   $("settingsBtn").classList.remove("hidden");
   showUsers();
+  setTimeout(maybeShowNotifPrompt,900);
   setTimeout(()=>{notifFirstLoad=false;},4000);
   updateNotifBtn();
   const beat=()=>ref.update({lastSeen:Date.now()}).catch(()=>{});
