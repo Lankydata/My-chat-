@@ -14,7 +14,7 @@
 .head h1{font-size:20px;margin:0}.head button{background:rgba(255,255,255,.2);color:#fff;border:0;padding:8px 10px;border-radius:20px;margin-left:4px}
 .body{padding:16px;overflow-y:auto;flex:1}
 input,textarea{width:100%;padding:14px;margin:7px 0;border:1px solid #ccc;border-radius:12px;font-size:16px;font-family:Arial}
-.btn{width:100%;padding:14px;margin:7px 0;border:0;border-radius:12px;background:#25d366;color:#fff;font-weight:bold;font-size:16px}
+.btn{width:100%;padding:14px;margin:7px 0;border:0;border-radius:12px;background:#25d366;color:#fff;font-weight:bold;font-size:16px;cursor:pointer;text-align:center;display:block}
 .alt{background:#fff;color:#075e54;border:1px solid #075e54}
 .user{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid #eee;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .avatar{width:48px;height:48px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px;flex-shrink:0;position:relative}
@@ -24,7 +24,7 @@ input,textarea{width:100%;padding:14px;margin:7px 0;border:1px solid #ccc;border
 .badge{background:#25d366;color:#fff;border-radius:50%;min-width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:bold;padding:0 6px;margin-left:auto}
 small{color:#777}.hidden{display:none!important}
 #messages{flex:1;overflow-y:auto;padding:14px;background:#ece5dd}
-.msg{max-width:78%;padding:9px 12px;margin:8px 0;border-radius:12px;clear:both;word-wrap:break-word}
+.msg{max-width:78%;padding:9px 12px;margin:8px 0;border-radius:12px;clear:both;word-wrap:break-word;white-space:pre-wrap}
 .me{background:#dcf8c6;float:right}.them{background:#fff;float:left}
 .msg small{display:block;text-align:right;font-size:11px;margin-top:3px}
 .ticks{color:#999;font-weight:bold}.ticks.read{color:#34b7f1}
@@ -37,7 +37,7 @@ small{color:#777}.hidden{display:none!important}
 .pollBtn{display:block;width:100%;text-align:left;padding:10px;margin:5px 0;border:1px solid #25d366;border-radius:10px;background:#fff;cursor:pointer;font-size:15px}
 .locBtn{display:inline-block;padding:10px 14px;background:#e3f2fd;border-radius:10px;color:#1565c0;text-decoration:none;font-weight:bold}
 .sendbar{display:flex;gap:6px;padding:10px;background:#f0f0f0;align-items:center}
-.sendbar input{margin:0;border-radius:24px}
+.sendbar textarea{flex:1;margin:0;border-radius:24px;padding:12px 16px;resize:none;max-height:90px;font-size:16px}
 .sendbar button{width:48px;height:48px;border:0;border-radius:50%;background:#25d366;color:#fff;font-size:19px;flex-shrink:0}
 .sendbar .pic{background:#fff;color:#075e54;border:1px solid #ccc}
 .sendbar .rec{background:#e53935}
@@ -60,6 +60,9 @@ h3{margin:18px 0 4px;color:#075e54}
 #localVideo{width:110px;position:absolute;top:18px;right:18px;border-radius:10px;border:2px solid #fff}
 .callBtns{display:flex;gap:16px;margin-top:20px}
 .callBtns button{width:64px;height:64px;border-radius:50%;border:0;font-size:26px;color:#fff}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.swatch{width:48px;height:48px;border-radius:50%;border:2px solid #ccc;cursor:pointer}
+.setRow{padding:6px 0;border-bottom:1px solid #eee}
 body.dark{background:#111}
 body.dark .wrap{background:#1f2c34;color:#e9edef}
 body.dark .body{background:#111b21}
@@ -69,7 +72,7 @@ body.dark .them{background:#1f2c34;color:#e9edef}
 body.dark .me{background:#005c4b;color:#e9edef}
 body.dark .sendbar,body.dark #replyBar,body.dark #emojiPanel,body.dark #attachPanel{background:#1f2c34;color:#e9edef}
 body.dark .attachBtn{background:#2a3942;color:#e9edef;border-color:#2a3942}
-body.dark .user,body.dark .check{border-color:#2a3942}
+body.dark .user,body.dark .check,body.dark .setRow{border-color:#2a3942}
 body.dark small{color:#8696a0}
 </style></head><body><div class="wrap">
 
@@ -86,7 +89,7 @@ body.dark small{color:#8696a0}
 <button id="callBtn" class="hidden" onclick="startCallPrompt()">📞</button>
 <button id="blockBtn" class="hidden" onclick="blockCurrent()">🚫</button>
 <button onclick="shareApp()">↗️</button>
-<button id="settingsBtn" class="hidden" onclick="settings()">⚙️</button>
+<button id="settingsBtn" class="hidden" onclick="showSettings()">⚙️</button>
 <button id="logoutBtn" class="hidden" onclick="logout()">Logout</button>
 </div>
 </div>
@@ -108,10 +111,59 @@ body.dark small{color:#8696a0}
 <button class="btn" onclick="addContact()">➕ Add contact by number</button>
 <button class="btn alt" onclick="showCreateGroup()">➕ Create Group</button>
 <button class="btn alt" onclick="showBroadcast()">📢 Broadcast message</button>
-<button class="btn alt" id="archiveBtn" onclick="toggleArchivedView()">📦 Archived chats</button>
 <h3>Groups</h3><div id="groups"></div>
 <h3>My Contacts</h3><div id="users"></div>
-<p><small>🔐 Only people wey get your number fit start chat with you. Press and hold chat to pin, archive or mute.</small></p>
+<p><small>🔐 Only people wey get your number fit start chat with you. Press and hold chat to pin or mute.</small></p>
+</div>
+
+<div class="body hidden" id="settingsView">
+<div class="setRow">
+<h3>👤 My Name</h3>
+<input id="setName" placeholder="Your name">
+<button class="btn" onclick="saveName()">Save Name</button>
+</div>
+<div class="setRow">
+<h3>📱 My Number</h3>
+<p id="setPhone"></p>
+</div>
+<div class="setRow">
+<h3>🖼️ Profile Picture</h3>
+<label class="btn alt" for="profileInput">Change Profile Picture</label>
+</div>
+<div class="setRow">
+<h3>🎨 App Colour</h3>
+<div class="swatches">
+<div class="swatch" style="background:#075e54" onclick="setTheme('#075e54')"></div>
+<div class="swatch" style="background:#1565c0" onclick="setTheme('#1565c0')"></div>
+<div class="swatch" style="background:#6a1b9a" onclick="setTheme('#6a1b9a')"></div>
+<div class="swatch" style="background:#222222" onclick="setTheme('#222222')"></div>
+<div class="swatch" style="background:#b71c1c" onclick="setTheme('#b71c1c')"></div>
+</div>
+</div>
+<div class="setRow">
+<h3>🌙 Dark Mode</h3>
+<button class="btn alt" id="darkBtn" onclick="toggleDark()">Turn Dark Mode On</button>
+</div>
+<div class="setRow">
+<h3>🖼️ Chat Wallpaper</h3>
+<div class="swatches">
+<div class="swatch" style="background:#fce4ec" onclick="setWallColor('#fce4ec')"></div>
+<div class="swatch" style="background:#e3f2fd" onclick="setWallColor('#e3f2fd')"></div>
+<div class="swatch" style="background:#fff8e1" onclick="setWallColor('#fff8e1')"></div>
+<div class="swatch" style="background:#eeeeee" onclick="setWallColor('#eeeeee')"></div>
+<div class="swatch" style="background:#ece5dd" onclick="setWallColor('')">↺</div>
+</div>
+<label class="btn alt" for="wallpaperInput">Use Picture as Wallpaper</label>
+</div>
+<div class="setRow">
+<h3>⭐ Starred Messages</h3>
+<div id="starredList"></div>
+</div>
+<div class="setRow">
+<h3>🚫 Blocked</h3>
+<button class="btn alt" onclick="unblockAll()">Unblock Everybody</button>
+</div>
+<button class="btn" onclick="showUsers()">Done ✅</button>
 </div>
 
 <div class="body hidden" id="groupView">
@@ -147,7 +199,7 @@ body.dark small{color:#8696a0}
 <button class="pic" onclick="toggleEmoji()">😀</button>
 <button class="pic" onclick="toggleAttach()">📎</button>
 <input type="file" id="picInput" accept="image/*" class="hidden" onchange="sendPicture(this)">
-<input id="msgInput" placeholder="Type a message..." oninput="typing()" onkeydown="if(event.key==='Enter')sendMsg()">
+<textarea id="msgInput" rows="1" placeholder="Type a message..." autocomplete="off" autocapitalize="sentences" oninput="typing()" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}"></textarea>
 <button id="micBtn" class="pic" onclick="toggleRecord()">🎤</button>
 <button onclick="sendMsg()">➤</button>
 </div>
@@ -182,10 +234,9 @@ firebase.initializeApp({
 const auth=firebase.auth(), db=firebase.firestore();
 let me=null,myData=null,allUsers=[],allGroups=[],allStatus=[],chatMeta={},msgCache={},currentMsgs=[];
 let current=null,unsubMsgs=null,unsubParent=null,lastTyping=0,replyTo=null,chatFilter="";
-let recorder=null,recChunks=[],showArchived=false,pressTimer=null,longPressed=false;
+let recorder=null,recChunks=[],pressTimer=null,longPressed=false;
 let viewOncePending=false,disappearingOn=false;
 let pinned=JSON.parse(localStorage.getItem("PINNED")||"[]");
-let archived=JSON.parse(localStorage.getItem("ARCHIVED")||"[]");
 let muted=JSON.parse(localStorage.getItem("MUTED")||"[]");
 let starred=JSON.parse(localStorage.getItem("STARRED")||"[]");
 
@@ -196,6 +247,44 @@ let savedColor=localStorage.getItem("THEME");
 if(savedColor)$("head").style.background=savedColor;
 if(localStorage.getItem("DARK")==="1")document.body.classList.add("dark");
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+// ===== SETTINGS SCREEN =====
+function showSettings(){
+  hideAll();$("settingsView").classList.remove("hidden");
+  $("backBtn").classList.remove("hidden");
+  ["saveBtn","disappearBtn","groupBtn","searchBtn","callBtn","blockBtn"].forEach(id=>$(id).classList.add("hidden"));
+  $("title").innerText="⚙️ Settings";
+  $("setName").value=myData.name||"";
+  $("setPhone").innerText=myData.phone+"  (give am only people wey you wan make dem chat you 🔐)";
+  $("darkBtn").innerText=document.body.classList.contains("dark")?"Turn Dark Mode Off":"Turn Dark Mode On";
+  $("starredList").innerHTML=starred.length
+    ? starred.map(s=>"<p>⭐ <b>"+esc(s.name)+"</b>: "+esc(s.text)+"</p>").join("")
+    : "<p><small>No starred message yet</small></p>";
+}
+async function saveName(){
+  let name=$("setName").value.trim();
+  if(!name)return alert("Enter name");
+  await db.collection("users").doc(me.uid).update({name});
+  alert("Name don change ✅");
+}
+function setTheme(color){
+  localStorage.setItem("THEME",color);
+  $("head").style.background=color;
+}
+function toggleDark(){
+  let on=document.body.classList.toggle("dark");
+  localStorage.setItem("DARK",on?"1":"0");
+  $("darkBtn").innerText=on?"Turn Dark Mode Off":"Turn Dark Mode On";
+}
+function setWallColor(color){
+  localStorage.setItem("WALL",color);
+  $("messages").style.background=color;
+  alert("Wallpaper don change ✅ Open any chat see am");
+}
+async function unblockAll(){
+  await db.collection("users").doc(me.uid).update({blocked:[]});
+  alert("Everybody don unblock ✅");
+}
 
 // ===== CONTACTS =====
 function myContacts(){return (myData&&myData.contacts)||[];}
@@ -234,18 +323,10 @@ async function shareApp(){
   if(navigator.share)await navigator.share(data).catch(()=>{});
   else{await navigator.clipboard.writeText(location.href);alert("Link don copy ✅");}
 }
-function saveLists(){
-  localStorage.setItem("PINNED",JSON.stringify(pinned));
-  localStorage.setItem("ARCHIVED",JSON.stringify(archived));
-}
+function saveLists(){localStorage.setItem("PINNED",JSON.stringify(pinned));}
 function saveExtra(){
   localStorage.setItem("MUTED",JSON.stringify(muted));
   localStorage.setItem("STARRED",JSON.stringify(starred));
-}
-function toggleArchivedView(){
-  showArchived=!showArchived;
-  $("archiveBtn").innerText=showArchived?"⬅️ Back to chats":"📦 Archived chats";
-  renderAll();
 }
 function pressStart(id){
   longPressed=false;
@@ -256,14 +337,12 @@ function chatMenu(id){
   let isContact=myContacts().includes(id);
   let choice=prompt(
     "1 = "+(pinned.includes(id)?"Unpin 📌":"Pin to top 📌")+"\n"+
-    "2 = "+(archived.includes(id)?"Unarchive 📤":"Archive 📦")+"\n"+
-    "3 = "+(muted.includes(id)?"Unmute 🔔":"Mute 🔕")+
-    (isContact?"\n4 = Remove contact ❌":"")
+    "2 = "+(muted.includes(id)?"Unmute 🔔":"Mute 🔕")+
+    (isContact?"\n3 = Remove contact ❌":"")
   );
   if(choice==="1")pinned=pinned.includes(id)?pinned.filter(x=>x!==id):[...pinned,id];
-  else if(choice==="2")archived=archived.includes(id)?archived.filter(x=>x!==id):[...archived,id];
-  else if(choice==="3"){muted=muted.includes(id)?muted.filter(x=>x!==id):[...muted,id];saveExtra();}
-  else if(choice==="4"&&isContact){removeContact(id);return;}
+  else if(choice==="2"){muted=muted.includes(id)?muted.filter(x=>x!==id):[...muted,id];saveExtra();}
+  else if(choice==="3"&&isContact){removeContact(id);return;}
   else return;
   saveLists();renderAll();
 }
@@ -537,11 +616,11 @@ function renderAll(){
       return "<div class='statusItem' onclick='viewStatus(\""+s.id+"\")'>"+avatarHTML(u)+esc(s.name)+"</div>";
     }).join("");
   let q=($("search").value||"").toLowerCase();
-  let groups=sortPinned(allGroups.filter(g=>g.name.toLowerCase().includes(q)&&archived.includes(g.id)===showArchived),g=>g.id);
+  let groups=sortPinned(allGroups.filter(g=>g.name.toLowerCase().includes(q)),g=>g.id);
   $("groups").innerHTML=groups.length?groups.map(g=>
     "<div class='user' onclick='if(!longPressed)openGroup(\""+g.id+"\")'"+rowAttrs(g.id)+"><div class='avatar'>👥</div><div style='flex:1'><b>"+(pinned.includes(g.id)?"📌 ":"")+esc(g.name)+(muted.includes(g.id)?" 🔕":"")+"</b><br><small>"+esc(g.lastText||g.members.length+" members")+"</small></div>"+badge(muted.includes(g.id)?0:(g.unread&&g.unread[me.uid]))+"</div>"
   ).join(""):"<p><small>No group here.</small></p>";
-  let list=sortPinned(allUsers.filter(u=>isKnown(u)&&!blocked.includes(u.uid)&&archived.includes(u.uid)===showArchived&&(u.name.toLowerCase().includes(q)||u.phone.includes(q))),u=>u.uid);
+  let list=sortPinned(allUsers.filter(u=>isKnown(u)&&!blocked.includes(u.uid)&&(u.name.toLowerCase().includes(q)||u.phone.includes(q))),u=>u.uid);
   $("users").innerHTML=list.length?list.map(u=>{
     let meta=chatMeta[u.uid]||{};
     let unknown=myContacts().includes(u.uid)?"":" <small>(no be your contact)</small>";
@@ -549,7 +628,7 @@ function renderAll(){
   }).join(""):"<p><small>No contact yet. Tap ➕ Add contact by number.</small></p>";
 }
 
-function hideAll(){["usersView","groupView","chatView","broadcastView"].forEach(id=>$(id).classList.add("hidden"));}
+function hideAll(){["usersView","groupView","chatView","broadcastView","settingsView"].forEach(id=>$(id).classList.add("hidden"));}
 function showUsers(){
   current=null;replyTo=null;chatFilter="";$("replyBar").classList.add("hidden");
   if(unsubMsgs)unsubMsgs();
@@ -793,7 +872,7 @@ async function toggleRecord(){
   }catch(e){alert("Allow microphone first");}
 }
 
-// ===== STATUS + VIEWERS =====
+// ===== STATUS + VIEWERS + EDIT =====
 async function postStatus(){
   let choice=prompt("1 = Text status\n2 = Picture status");
   if(choice==="1"){
@@ -807,11 +886,11 @@ async function postStatusPic(input){
   await db.collection("status").add({uid:me.uid,name:myData.name,photo:myData.photo||"",text:"",image,viewers:[],createdAt:Date.now()});
   input.value="";alert("Status don post ✅");
 }
-function myStatusMenu(){
+async function myStatusMenu(){
   let mine=allStatus.filter(s=>s.uid===me.uid);
   if(!mine.length)return postStatus();
   let latest=mine[0];
-  let choice=prompt("1 = See who viewed 👁️ ("+((latest.viewers||[]).length)+")\n2 = View my status\n3 = Post new status");
+  let choice=prompt("1 = See who viewed 👁️ ("+((latest.viewers||[]).length)+")\n2 = View my status\n3 = Edit status ✏️\n4 = Delete status 🗑️\n5 = Post new status");
   if(choice==="1"){
     let viewers=latest.viewers||[];
     if(!viewers.length)return alert("Nobody don view your status yet 👀");
@@ -823,6 +902,17 @@ function myStatusMenu(){
   }else if(choice==="2"){
     viewStatus(latest.id,true);
   }else if(choice==="3"){
+    let text=prompt("Edit your status text:",latest.text||"");
+    if(text!==null){
+      await db.collection("status").doc(latest.id).update({text,edited:true});
+      alert("Status don edit ✏️✅");
+    }
+  }else if(choice==="4"){
+    if(confirm("Delete your status?")){
+      await db.collection("status").doc(latest.id).delete();
+      alert("Status don delete 🗑️");
+    }
+  }else if(choice==="5"){
     postStatus();
   }
 }
@@ -836,6 +926,7 @@ function viewStatus(id,isMine){
   }
   $("statusView").innerHTML="<h3 style='color:#fff'>"+esc(s.name)+"</h3>"+
     (s.image?"<img src='"+s.image+"'>":"")+(s.text?"<h2>"+esc(s.text)+"</h2>":"")+
+    (s.edited?"<p><small>(edited)</small></p>":"")+
     (isMine?"<p>👁️ "+((s.viewers||[]).length)+" view(s)</p>":"")+
     "<p><small>Tap anywhere to close</small></p>";
   $("statusView").classList.remove("hidden");
@@ -846,41 +937,6 @@ async function blockCurrent(){
   if(!confirm("Block "+current.title+"?"))return;
   await db.collection("users").doc(me.uid).update({blocked:[...(myData.blocked||[]),current.other]});
   alert(current.title+" don block 🚫");showUsers();
-}
-async function settings(){
-  let choice=prompt("1 = Change my name\n2 = Change colour\n3 = Profile picture\n4 = Unblock everybody\n5 = Dark mode on/off 🌙\n6 = Chat wallpaper 🖼️\n7 = Starred messages ⭐\n8 = My number 📱");
-  if(choice==="1"){
-    let name=prompt("New name:",myData.name);
-    if(name){await db.collection("users").doc(me.uid).update({name});alert("Name don change ✅");}
-  }else if(choice==="2"){
-    let colors={green:"#075e54",blue:"#1565c0",purple:"#6a1b9a",black:"#222222",red:"#b71c1c"};
-    let c=prompt("Type colour: green, blue, purple, black, red");
-    if(colors[c]){localStorage.setItem("THEME",colors[c]);$("head").style.background=colors[c];}
-  }else if(choice==="3")$("profileInput").click();
-  else if(choice==="4"){await db.collection("users").doc(me.uid).update({blocked:[]});alert("Everybody don unblock ✅");}
-  else if(choice==="5"){
-    let on=document.body.classList.toggle("dark");
-    localStorage.setItem("DARK",on?"1":"0");
-  }
-  else if(choice==="6"){
-    let w=prompt("1 = Picture from phone\n2 = Colour");
-    if(w==="1")$("wallpaperInput").click();
-    else if(w==="2"){
-      let c=prompt("Type colour: pink, blue, yellow, grey, default");
-      let cols={pink:"#fce4ec",blue:"#e3f2fd",yellow:"#fff8e1",grey:"#eeeeee",default:""};
-      if(c in cols){
-        localStorage.setItem("WALL",cols[c]);
-        $("messages").style.background=cols[c];
-        alert("Wallpaper don change ✅ Open any chat see am");
-      }else alert("Type pink, blue, yellow, grey or default");
-    }
-  }
-  else if(choice==="7"){
-    alert(starred.length?starred.map(s=>"⭐ "+s.name+": "+s.text).join("\n\n"):"No starred message yet");
-  }
-  else if(choice==="8"){
-    alert("Your MyChat number: "+myData.phone+"\nGive am only people wey you wan make dem chat you 🔐");
-  }
 }
 
 // ===== CALLS =====
