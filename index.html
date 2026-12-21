@@ -37,11 +37,32 @@ small{color:#777}.hidden{display:none!important}
 .fwd{font-size:11px;color:#888;font-style:italic}
 .pollBtn{display:block;width:100%;text-align:left;padding:10px;margin:5px 0;border:1px solid #25d366;border-radius:10px;background:#fff;cursor:pointer;font-size:15px}
 .locBtn{display:inline-block;padding:10px 14px;background:#e3f2fd;border-radius:10px;color:#1565c0;text-decoration:none;font-weight:bold}
-.sendbar{display:flex;gap:6px;padding:10px;background:#f0f0f0;align-items:center}
-.sendbar textarea{flex:1;margin:0;border-radius:24px;padding:12px 16px;resize:none;max-height:90px;font-size:16px}
-.sendbar button{width:48px;height:48px;border:0;border-radius:50%;background:#25d366;color:#fff;font-size:19px;flex-shrink:0}
-.sendbar .pic{background:#fff;color:#075e54;border:1px solid #ccc}
-.sendbar .rec{background:#e53935}
+/* WhatsApp typing bar */
+.sendbar{display:flex;gap:8px;padding:8px;background:transparent;align-items:flex-end}
+.inputWrap{flex:1;display:flex;align-items:flex-end;background:#fff;border-radius:28px;padding:4px 6px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.inputWrap textarea{flex:1;margin:0;border:0;outline:0;border-radius:0;padding:11px 6px;resize:none;max-height:120px;font-size:17px;background:transparent}
+.iconBtn{width:42px;height:42px;border:0;border-radius:50%;background:transparent;color:#8696a0;font-size:22px;flex-shrink:0;cursor:pointer}
+.sendRound{width:52px;height:52px;border:0;border-radius:50%;background:#00a884;color:#fff;font-size:22px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.3);cursor:pointer}
+/* WhatsApp recording bar */
+#recBar{display:flex;gap:10px;padding:8px;align-items:center}
+.recBox{flex:1;display:flex;align-items:center;gap:10px;background:#fff;border-radius:28px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.recDot{width:14px;height:14px;border-radius:50%;background:#e53935;flex-shrink:0;animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+#recTime{font-size:17px;font-weight:bold;min-width:48px}
+.wave{display:flex;align-items:center;gap:3px;flex:1;height:28px;overflow:hidden}
+.wave span{width:4px;border-radius:2px;background:#00a884;animation:waveMove .7s infinite ease-in-out}
+.wave span:nth-child(1){height:10px;animation-delay:0s}
+.wave span:nth-child(2){height:20px;animation-delay:.1s}
+.wave span:nth-child(3){height:26px;animation-delay:.2s}
+.wave span:nth-child(4){height:14px;animation-delay:.3s}
+.wave span:nth-child(5){height:24px;animation-delay:.15s}
+.wave span:nth-child(6){height:12px;animation-delay:.25s}
+.wave span:nth-child(7){height:22px;animation-delay:.05s}
+.wave span:nth-child(8){height:16px;animation-delay:.35s}
+.wave span:nth-child(9){height:26px;animation-delay:.2s}
+.wave span:nth-child(10){height:10px;animation-delay:.1s}
+@keyframes waveMove{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+.recCancel{width:48px;height:48px;border:0;border-radius:50%;background:#fff;color:#e53935;font-size:22px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:pointer}
 #attachPanel{display:flex;gap:8px;padding:10px;background:#f0f0f0;border-top:1px solid #ddd;flex-wrap:wrap}
 .attachBtn{flex:1;text-align:center;padding:14px 6px;background:#fff;border:1px solid #ccc;border-radius:14px;cursor:pointer;font-size:15px;color:#075e54;font-family:Arial}
 .back{background:none!important;border:0;color:#fff;font-size:22px;padding:0 8px 0 0}
@@ -72,7 +93,9 @@ body.dark input,body.dark textarea{background:#2a3942;color:#fff;border-color:#2
 body.dark #messages{background:#0b141a}
 body.dark .them{background:#1f2c34;color:#e9edef}
 body.dark .me{background:#005c4b;color:#e9edef}
-body.dark .sendbar,body.dark #replyBar,body.dark #emojiPanel,body.dark #attachPanel{background:#1f2c34;color:#e9edef}
+body.dark #replyBar,body.dark #emojiPanel,body.dark #attachPanel{background:#1f2c34;color:#e9edef}
+body.dark .inputWrap,body.dark .recBox,body.dark .recCancel{background:#2a3942;color:#e9edef}
+body.dark .inputWrap textarea{background:transparent;color:#e9edef}
 body.dark .attachBtn{background:#2a3942;color:#e9edef;border-color:#2a3942}
 body.dark .user,body.dark .check,body.dark .setRow{border-color:#2a3942}
 body.dark small{color:#8696a0}
@@ -197,14 +220,28 @@ body.dark small{color:#8696a0}
 <button class="attachBtn" onclick="hideAttach();createPoll()">📊<br>Poll</button>
 <button class="attachBtn" onclick="hideAttach();shareLocation()">📍<br>Location</button>
 </div>
-<div class="sendbar">
-<button type="button" class="pic" onclick="toggleEmoji()">😀</button>
-<button type="button" class="pic" onclick="toggleAttach()">📎</button>
-<input type="file" id="picInput" accept="image/*" class="hidden" onchange="sendPicture(this)">
-<textarea id="msgInput" rows="1" placeholder="Type a message..." autocomplete="off" autocapitalize="sentences" oninput="typing()"></textarea>
-<button type="button" id="micBtn" class="pic" onclick="toggleRecord()">🎤</button>
-<button type="button" id="sendBtn" onclick="sendMsg()">➤</button>
+
+<div class="sendbar" id="sendBar">
+<div class="inputWrap">
+<button type="button" class="iconBtn" onclick="toggleEmoji()">😀</button>
+<textarea id="msgInput" rows="1" placeholder="Message" autocomplete="off" autocapitalize="sentences" oninput="typing();autoGrow(this)"></textarea>
+<button type="button" class="iconBtn" onclick="toggleAttach()">📎</button>
 </div>
+<input type="file" id="picInput" accept="image/*" class="hidden" onchange="sendPicture(this)">
+<button type="button" id="micBtn" class="sendRound" onclick="startRecording()">🎤</button>
+<button type="button" id="sendBtn" class="sendRound hidden" onclick="sendMsg()">➤</button>
+</div>
+
+<div id="recBar" class="hidden">
+<button type="button" class="recCancel" onclick="cancelRecording()">🗑️</button>
+<div class="recBox">
+<div class="recDot"></div>
+<div id="recTime">0:00</div>
+<div class="wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+</div>
+<button type="button" class="sendRound" onclick="stopRecording()">➤</button>
+</div>
+
 </div>
 
 </div>
@@ -236,7 +273,8 @@ firebase.initializeApp({
 const auth=firebase.auth(), db=firebase.firestore();
 let me=null,myData=null,allUsers=[],allGroups=[],allStatus=[],chatMeta={},msgCache={},currentMsgs=[];
 let current=null,unsubMsgs=null,unsubParent=null,lastTyping=0,replyTo=null,chatFilter="";
-let recorder=null,recChunks=[],pressTimer=null,longPressed=false;
+let recorder=null,recChunks=[],recStream=null,recTimerInt=null,recSeconds=0,recCancelled=false;
+let pressTimer=null,longPressed=false;
 let viewOncePending=false,disappearingOn=false;
 let pinned=JSON.parse(localStorage.getItem("PINNED")||"[]");
 let muted=JSON.parse(localStorage.getItem("MUTED")||"[]");
@@ -250,13 +288,20 @@ if(savedColor)$("head").style.background=savedColor;
 if(localStorage.getItem("DARK")==="1")document.body.classList.add("dark");
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 
-// Make sendbar buttons no steal focus, so space no go press send
-document.querySelectorAll(".sendbar button").forEach(btn=>{
+// Make buttons no steal focus, so space no go press send
+document.querySelectorAll(".sendbar button, #recBar button").forEach(btn=>{
   btn.addEventListener("pointerdown",e=>e.preventDefault());
   btn.addEventListener("mousedown",e=>e.preventDefault());
 });
+function autoGrow(el){
+  el.style.height="auto";
+  el.style.height=Math.min(el.scrollHeight,120)+"px";
+  let hasText=el.value.trim().length>0;
+  $("sendBtn").classList.toggle("hidden",!hasText);
+  $("micBtn").classList.toggle("hidden",hasText);
+}
 
-// ===== SETTINGS SCREEN =====
+// ===== SETTINGS =====
 function showSettings(){
   hideAll();$("settingsView").classList.remove("hidden");
   $("backBtn").classList.remove("hidden");
@@ -389,7 +434,7 @@ function toggleEmoji(){
   p.classList.toggle("hidden");
   hideAttach();
 }
-function addEmoji(e){$("msgInput").value+=e;$("msgInput").focus();}
+function addEmoji(e){$("msgInput").value+=e;autoGrow($("msgInput"));$("msgInput").focus();}
 function applyWallpaper(){
   let w=localStorage.getItem("WALL");
   if(w)$("messages").style.background=w.startsWith("data:")?"url("+w+") center/cover":w;
@@ -851,6 +896,7 @@ async function sendMsg(){
   let text=$("msgInput").value.trim();
   if(!text)return;
   $("msgInput").value="";
+  autoGrow($("msgInput"));
   $("emojiPanel").classList.add("hidden");
   hideAttach();
   $("msgInput").focus();
@@ -886,25 +932,47 @@ async function setProfilePic(input){
   await db.collection("users").doc(me.uid).update({photo});
   alert("Profile picture don change ✅");input.value="";
 }
-async function toggleRecord(){
-  if(recorder&&recorder.state==="recording"){recorder.stop();return;}
+
+// ===== VOICE RECORDING (WhatsApp style) =====
+async function startRecording(){
   try{
-    let stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    recorder=new MediaRecorder(stream);recChunks=[];
+    recStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    recorder=new MediaRecorder(recStream);
+    recChunks=[];recCancelled=false;recSeconds=0;
     recorder.ondataavailable=e=>recChunks.push(e.data);
     recorder.onstop=async()=>{
-      stream.getTracks().forEach(t=>t.stop());
-      $("micBtn").innerText="🎤";$("micBtn").classList.remove("rec");
+      clearInterval(recTimerInt);
+      if(recStream)recStream.getTracks().forEach(t=>t.stop());
+      $("recBar").classList.add("hidden");
+      $("sendBar").classList.remove("hidden");
+      if(recCancelled)return;
       let blob=new Blob(recChunks,{type:recorder.mimeType});
       if(blob.size>650000)return alert("Voice note too long, record shorter one");
+      if(recSeconds<1)return;
       let reader=new FileReader();
       reader.onload=()=>deliver({audio:reader.result,text:""},"🎤 Voice note");
       reader.readAsDataURL(blob);
     };
     recorder.start();
-    $("micBtn").innerText="⏹️";$("micBtn").classList.add("rec");
-    alert("Recording... tap ⏹️ when you finish");
-  }catch(e){alert("Allow microphone first");}
+    $("sendBar").classList.add("hidden");
+    $("emojiPanel").classList.add("hidden");
+    hideAttach();
+    $("recBar").classList.remove("hidden");
+    $("recTime").innerText="0:00";
+    recTimerInt=setInterval(()=>{
+      recSeconds++;
+      let m=Math.floor(recSeconds/60),s=recSeconds%60;
+      $("recTime").innerText=m+":"+(s<10?"0":"")+s;
+      if(recSeconds>=120)stopRecording();
+    },1000);
+  }catch(e){alert("Allow microphone first 🎤");}
+}
+function stopRecording(){
+  if(recorder&&recorder.state==="recording")recorder.stop();
+}
+function cancelRecording(){
+  recCancelled=true;
+  stopRecording();
 }
 
 // ===== STATUS + VIEWERS + EDIT =====
