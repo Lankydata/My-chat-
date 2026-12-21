@@ -93,7 +93,7 @@ h3{margin:18px 0 4px;color:#075e54}
 .unblockBtn{margin-left:auto;background:#25d366;color:#fff;border:0;padding:10px 16px;border-radius:20px;font-weight:bold;cursor:pointer;flex-shrink:0}
 .susuTotal{background:linear-gradient(135deg,#00695c,#00a884);color:#fff;padding:18px;border-radius:16px;text-align:center;margin-bottom:12px}
 .susuTotal h2{margin:4px 0;font-size:32px}
-#notifPrompt{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:20;display:flex;align-items:center;justify-content:center;padding:22px}
+#notifPrompt,#installPrompt{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:20;display:flex;align-items:center;justify-content:center;padding:22px}
 .notifCard{background:#fff;border-radius:24px;padding:28px 22px;max-width:380px;width:100%;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.35)}
 .notifCard .bell{font-size:64px}
 .notifCard h2{margin:10px 0 6px;color:#075e54}
@@ -177,6 +177,10 @@ body.dark .notifCard p{color:#8696a0}
 <div class="setRow">
 <h3>📱 Buy Data</h3>
 <button class="btn" onclick="openDataStore()">Buy Cheap Data, MTN | Telecel | AT</button>
+</div>
+<div class="setRow">
+<h3>📲 Install App</h3>
+<button class="btn alt" id="installBtn" onclick="maybeShowInstallPrompt(true)">Install MyChat for Home Screen</button>
 </div>
 <div class="setRow">
 <h3>🔔 Notifications</h3>
@@ -321,6 +325,16 @@ body.dark .notifCard p{color:#8696a0}
 </div>
 </div>
 
+<div id="installPrompt" class="hidden">
+<div class="notifCard">
+<div class="bell">📱</div>
+<h2>Install MyChat?</h2>
+<p>Put MyChat for your home screen like WhatsApp. E go open fast, full screen, notification go work better.</p>
+<button class="btn" onclick="installFromPrompt()">📲 Install App</button>
+<button class="btn alt" onclick="laterInstall()">Later</button>
+</div>
+</div>
+
 <div id="statusView" class="hidden" onclick="this.classList.add('hidden')"></div>
 <div id="callView" class="hidden">
 <video id="remoteVideo" autoplay playsinline></video>
@@ -378,6 +392,45 @@ function autoGrow(el){
   $("micBtn").classList.toggle("hidden",hasText);
 }
 
+// ===== 📲 INSTALL APP PROMPT =====
+let deferredInstallPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();
+  deferredInstallPrompt=e;
+});
+window.addEventListener("appinstalled",()=>{
+  deferredInstallPrompt=null;
+  $("installPrompt").classList.add("hidden");
+  alert("MyChat don install 📱🎉 Check your home screen");
+});
+function isInstalledApp(){
+  return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+}
+function maybeShowInstallPrompt(force){
+  if(isInstalledApp()){
+    if(force)alert("MyChat don already install 📱✅");
+    return;
+  }
+  if(!force&&sessionStorage.getItem("INSTALL_LATER")==="1")return;
+  $("installPrompt").classList.remove("hidden");
+}
+async function installFromPrompt(){
+  $("installPrompt").classList.add("hidden");
+  if(deferredInstallPrompt){
+    deferredInstallPrompt.prompt();
+    let choice=await deferredInstallPrompt.userChoice.catch(()=>null);
+    deferredInstallPrompt=null;
+    if(choice&&choice.outcome!=="accepted")
+      sessionStorage.setItem("INSTALL_LATER","1");
+  }else{
+    alert("Tap Chrome menu ⋮ for top right, then tap Install app or Add to Home screen 📱");
+  }
+}
+function laterInstall(){
+  sessionStorage.setItem("INSTALL_LATER","1");
+  $("installPrompt").classList.add("hidden");
+}
+
 // ===== 🔔 NOTIFICATIONS + LOUD TONES =====
 let prevUnread={}, notifFirstLoad=true;
 const TONES={
@@ -417,36 +470,55 @@ function playTone(){
 }
 function beep(){playTone();}
 function maybeShowNotifPrompt(){
-  if(!("Notification" in window))return;
-  if(Notification.permission==="granted")return;
-  if(sessionStorage.getItem("NOTIF_LATER")==="1")return;
+  if(!("Notification" in window)){
+    maybeShowInstallPrompt();
+    return;
+  }
+  if(Notification.permission==="granted"){
+    maybeShowInstallPrompt();
+    return;
+  }
+  if(sessionStorage.getItem("NOTIF_LATER")==="1"){
+    maybeShowInstallPrompt();
+    return;
+  }
   $("notifPrompt").classList.remove("hidden");
 }
 function allowFromPrompt(){
   $("notifPrompt").classList.add("hidden");
-  enableNotifications();
+  enableNotifications(true);
 }
 function laterFromPrompt(){
   sessionStorage.setItem("NOTIF_LATER","1");
   $("notifPrompt").classList.add("hidden");
+  setTimeout(()=>maybeShowInstallPrompt(),600);
 }
-function enableNotifications(){
-  if(!("Notification" in window))return alert("This browser no support notification");
-  if(Notification.permission==="denied")
-    return alert("You don block notification before. Tap 🔒 lock icon for browser address bar → Permissions → Notifications → Allow");
+function enableNotifications(thenInstall){
+  if(!("Notification" in window)){
+    alert("This browser no support notification");
+    if(thenInstall)setTimeout(()=>maybeShowInstallPrompt(),600);
+    return;
+  }
+  if(Notification.permission==="denied"){
+    alert("You don block notification before. Tap 🔒 lock icon for browser address bar → Permissions → Notifications → Allow");
+    if(thenInstall)setTimeout(()=>maybeShowInstallPrompt(),600);
+    return;
+  }
   Notification.requestPermission().then(p=>{
     alert(p==="granted"?"Notifications don ON 🔔✅":"Allow notification for browser settings");
     updateNotifBtn();
     if(p==="granted")setTimeout(()=>notifyUser("MyChat 🔔","Notifications dey work now ✅"),500);
+    if(thenInstall)setTimeout(()=>maybeShowInstallPrompt(),1400);
   });
 }
 function updateNotifBtn(){
   let b=$("notifBtn");
-  if(!b)return;
-  b.innerText=("Notification" in window&&Notification.permission==="granted")
+  if(b)b.innerText=("Notification" in window&&Notification.permission==="granted")
     ?"🔔 Notifications ON ✅":"Enable Notifications";
   let sel=$("toneSelect");
   if(sel)sel.value=myTone();
+  let ib=$("installBtn");
+  if(ib)ib.innerText=isInstalledApp()?"📱 App Don Install ✅":"Install MyChat for Home Screen";
 }
 function notifyUser(title,body){
   playTone();
