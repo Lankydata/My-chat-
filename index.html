@@ -76,6 +76,7 @@ body.dark small{color:#8696a0}
 <h1 id="title">💬 MyChat</h1>
 </div>
 <div>
+<button id="saveBtn" class="hidden" onclick="saveCurrentContact()">💾</button>
 <button id="disappearBtn" class="hidden" onclick="toggleDisappearing()">⏳</button>
 <button id="groupBtn" class="hidden" onclick="groupMenu()">👥</button>
 <button id="searchBtn" class="hidden" onclick="searchInChat()">🔍</button>
@@ -148,6 +149,7 @@ body.dark small{color:#8696a0}
 <input type="file" id="profileInput" accept="image/*" class="hidden" onchange="setProfilePic(this)">
 <input type="file" id="statusInput" accept="image/*" class="hidden" onchange="postStatusPic(this)">
 <input type="file" id="wallpaperInput" accept="image/*" class="hidden" onchange="setWallpaper(this)">
+<input type="file" id="broadcastInput" accept="image/*" class="hidden" onchange="broadcastPic(this)">
 
 <script>
 firebase.initializeApp({
@@ -163,6 +165,7 @@ let me=null,myData=null,allUsers=[],allGroups=[],allStatus=[],chatMeta={},msgCac
 let current=null,unsubMsgs=null,unsubParent=null,lastTyping=0,replyTo=null,chatFilter="";
 let recorder=null,recChunks=[],showArchived=false,pressTimer=null,longPressed=false;
 let viewOncePending=false,disappearingOn=false;
+let broadcastTargets=[],broadcastWithText=false;
 let pinned=JSON.parse(localStorage.getItem("PINNED")||"[]");
 let archived=JSON.parse(localStorage.getItem("ARCHIVED")||"[]");
 let muted=JSON.parse(localStorage.getItem("MUTED")||"[]");
@@ -179,7 +182,6 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 // ===== CONTACTS (number privacy) =====
 function myContacts(){return (myData&&myData.contacts)||[];}
 function isKnown(u){
-  // Person show only if you save im number, or e don message you before
   return myContacts().includes(u.uid)||!!chatMeta[u.uid];
 }
 async function addContact(){
@@ -201,6 +203,14 @@ async function addContact(){
 async function removeContact(uid){
   await db.collection("users").doc(me.uid).update({contacts:myContacts().filter(x=>x!==uid)});
   alert("Contact don remove");
+}
+async function saveCurrentContact(){
+  if(!current||current.type!=="dm")return;
+  if(!myContacts().includes(current.other)){
+    await db.collection("users").doc(me.uid).update({contacts:[...myContacts(),current.other]});
+  }
+  $("saveBtn").classList.add("hidden");
+  alert(current.title+" don save for your contacts 💾✅");
 }
 
 async function shareApp(){
@@ -260,9 +270,13 @@ function applyWallpaper(){
 }
 async function setWallpaper(input){
   if(!input.files[0])return;
-  let img=await resizeImage(input.files[0],900,0.6);
-  localStorage.setItem("WALL",img);applyWallpaper();
-  alert("Wallpaper don change 🖼️");input.value="";
+  try{
+    let img=await resizeImage(input.files[0],700,0.5);
+    localStorage.setItem("WALL",img);
+    applyWallpaper();
+    alert("Wallpaper don change 🖼️ Open any chat see am");
+  }catch(e){alert("Picture too big, try another one");}
+  input.value="";
 }
 function attachMenu(){
   let choice=prompt("1 = Photo 📷\n2 = View once photo 👁️\n3 = Poll 📊\n4 = Share location 📍");
@@ -314,22 +328,36 @@ async function broadcast(){
   let list=contacts.map((u,i)=>(i+1)+" = "+u.name).join("\n");
   let picks=prompt("Broadcast give who? Type numbers with comma e.g. 1,3\n"+list);
   if(!picks)return;
-  let text=prompt("Broadcast message:");
-  if(!text)return;
-  let nums=picks.split(",").map(s=>parseInt(s.trim())-1);
-  let count=0;
-  for(let n of nums){
-    let u=contacts[n];
-    if(!u)continue;
+  broadcastTargets=picks.split(",").map(s=>contacts[parseInt(s.trim())-1]).filter(Boolean);
+  if(!broadcastTargets.length)return;
+  let choice=prompt("1 = Text only\n2 = Picture only 📷\n3 = Picture + text 📷✍️");
+  if(choice==="1"){
+    let text=prompt("Broadcast message:");
+    if(text)await sendBroadcast(text,"");
+  }else if(choice==="2"||choice==="3"){
+    broadcastWithText=(choice==="3");
+    $("broadcastInput").click();
+  }
+}
+async function broadcastPic(input){
+  if(!input.files[0])return;
+  let image=await resizeImage(input.files[0],800,0.7);
+  let text=broadcastWithText?(prompt("Write text join picture:")||""):"";
+  input.value="";
+  await sendBroadcast(text,image);
+}
+async function sendBroadcast(text,image){
+  let preview=image?"📷 Photo":text;
+  for(let u of broadcastTargets){
     let chatId=[me.uid,u.uid].sort().join("_");
     let ref=db.collection("chats").doc(chatId);
     let snap=await ref.get(),unread=(snap.exists&&snap.data().unread)||{};
     unread[u.uid]=(unread[u.uid]||0)+1;
-    await ref.set({participants:[me.uid,u.uid],lastText:text,lastAt:Date.now(),unread},{merge:true});
-    await ref.collection("messages").add({sender:me.uid,senderName:myData.name,createdAt:Date.now(),read:false,text});
-    count++;
+    await ref.set({participants:[me.uid,u.uid],lastText:preview,lastAt:Date.now(),unread},{merge:true});
+    await ref.collection("messages").add({sender:me.uid,senderName:myData.name,createdAt:Date.now(),read:false,text,image});
   }
-  alert("Broadcast sent give "+count+" person 📢✅");
+  alert("Broadcast sent give "+broadcastTargets.length+" person 📢✅");
+  broadcastTargets=[];
 }
 async function forwardMsg(m){
   let targets=[
@@ -483,7 +511,9 @@ function renderAll(){
     "<div class='statusItem' onclick='postStatus()'><div class='avatar'>➕</div>My Status</div>"+
     Object.values(latest).filter(s=>{
       let u=allUsers.find(x=>x.uid===s.uid);
-      return s.uid!==me.uid&&!blocked.includes(s.uid)&&u&&isKnown(u);
+      if(!u||s.uid===me.uid||blocked.includes(s.uid))return false;
+      // Show if: you save am, OR una don chat, OR e save your number
+      return isKnown(u)||(u.contacts||[]).includes(me.uid);
     }).map(s=>{
       let u=allUsers.find(x=>x.uid===s.uid);
       return "<div class='statusItem' onclick='viewStatus(\""+s.id+"\")'>"+avatarHTML(u)+esc(s.name)+"</div>";
@@ -508,7 +538,7 @@ function showUsers(){
   if(unsubParent)unsubParent();
   hideAll();
   $("usersView").classList.remove("hidden");
-  ["backBtn","blockBtn","callBtn","searchBtn","groupBtn","disappearBtn"].forEach(id=>$(id).classList.add("hidden"));
+  ["backBtn","blockBtn","callBtn","searchBtn","groupBtn","disappearBtn","saveBtn"].forEach(id=>$(id).classList.add("hidden"));
   $("title").innerText="💬 MyChat";
   renderAll();
 }
@@ -543,6 +573,7 @@ function openChat(uid){
   $("blockBtn").classList.remove("hidden");
   $("callBtn").classList.remove("hidden");
   $("groupBtn").classList.add("hidden");
+  $("saveBtn").classList.toggle("hidden",myContacts().includes(uid));
   openMessages(u.name+" • "+lastSeenText(u));
 }
 function openGroup(id){
@@ -551,6 +582,7 @@ function openGroup(id){
   db.collection("groups").doc(id).update({["unread."+me.uid]:0}).catch(()=>{});
   $("blockBtn").classList.add("hidden");
   $("callBtn").classList.add("hidden");
+  $("saveBtn").classList.add("hidden");
   $("groupBtn").classList.remove("hidden");
   openMessages(current.title);
 }
@@ -783,11 +815,16 @@ async function settings(){
     localStorage.setItem("DARK",on?"1":"0");
   }
   else if(choice==="6"){
-    let w=prompt("1 = Picture from phone\n2 = Colour (type: pink, blue, yellow, grey, default)");
+    let w=prompt("1 = Picture from phone\n2 = Colour");
     if(w==="1")$("wallpaperInput").click();
-    else{
+    else if(w==="2"){
+      let c=prompt("Type colour: pink, blue, yellow, grey, default");
       let cols={pink:"#fce4ec",blue:"#e3f2fd",yellow:"#fff8e1",grey:"#eeeeee",default:""};
-      if(w in cols){localStorage.setItem("WALL",cols[w]);$("messages").style.background=cols[w];}
+      if(c in cols){
+        localStorage.setItem("WALL",cols[c]);
+        $("messages").style.background=cols[c];
+        alert("Wallpaper don change ✅ Open any chat see am");
+      }else alert("Type pink, blue, yellow, grey or default");
     }
   }
   else if(choice==="7"){
