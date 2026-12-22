@@ -781,22 +781,43 @@ function setWallColor(color){
 // ===== CONTACTS =====
 function myContacts(){return (myData&&myData.contacts)||[];}
 function isKnown(u){return myContacts().includes(u.uid)||!!chatMeta[u.uid];}
-async function addContact(){
-  let phone=prompt("Enter person phone number e.g. 0245800000");
-  if(!phone)return;
-  phone=phone.trim();
-  phone=normalizePhone(phone);
-  if(!validPhone(phone))return alert("Enter correct number e.g. 0245800000");
-  if(phone===normalizePhone(myData.phone))return alert("Na your own number be that 😂");
-  let u=allUsers.find(x=>normalizePhone(x.phone)===phone);
-  if(!u)return alert("This number never register for MyChat yet. Invite am with ↗️ share button");
-  if(myContacts().includes(u.uid)){
-    alert(u.name+" don already dey your contacts ✅");
-    return openChat(u.uid);
-  }
-  await db.collection("users").doc(me.uid).update({contacts:[...myContacts(),u.uid]});
-  alert(u.name+" don add ✅");
-  openChat(u.uid);
+function addContact(){
+  let old=$("addBox");if(old)old.remove();
+  let box=document.createElement("div");box.id="addBox";
+  box.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:flex-end;justify-content:center";
+  box.innerHTML=`<div style="background:var(--card,#fff);color:inherit;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:22px">
+    <div style="font-size:20px;font-weight:800">➕ Add contact</div>
+    <div style="opacity:.7;margin:6px 0 14px">Type your friend full phone number</div>
+    <input id="addPhone" type="tel" inputmode="tel" placeholder="024 123 4567"
+      style="width:100%;box-sizing:border-box;padding:15px;border-radius:14px;border:1px solid #888;font-size:18px">
+    <div id="addErr" style="color:#e53935;min-height:22px;margin-top:8px"></div>
+    <button id="addGo" style="width:100%;padding:15px;border:0;border-radius:14px;background:#25d366;color:#fff;font-size:17px;font-weight:800">Add & open chat</button>
+    <button id="addInvite" style="display:none;width:100%;padding:15px;margin-top:10px;border:0;border-radius:14px;background:#128c7e;color:#fff;font-size:16px;font-weight:700">Invite on WhatsApp</button>
+    <button onclick="document.getElementById('addBox').remove()" style="width:100%;padding:13px;margin-top:10px;border:0;border-radius:14px;background:transparent;font-size:16px">Cancel</button>
+  </div>`;
+  document.body.appendChild(box);
+  box.onclick=e=>{if(e.target===box)box.remove();};
+  setTimeout(()=>$("addPhone").focus(),100);
+  $("addGo").onclick=async()=>{
+    let phone=normalizePhone($("addPhone").value.trim());
+    let err=$("addErr");$("addInvite").style.display="none";
+    if(!validPhone(phone))return err.innerText="Number no correct. Example: 0241234567";
+    if(phone===normalizePhone(myData.phone))return err.innerText="Na your own number be that 😅";
+    let u=allUsers.find(x=>normalizePhone(x.phone)===phone);
+    if(!u){
+      err.innerText="This number never join MyChat yet 📇";
+      let inv=$("addInvite");inv.style.display="block";
+      inv.onclick=()=>window.open("https://wa.me/"+phone.replace("+","")+"?text="+
+        encodeURIComponent("Join me on MyChat 🎉 "+location.href));
+      return;
+    }
+    if(!myContacts().includes(u.uid))
+      await db.collection("users").doc(me.uid).update({
+        contacts:[...myContacts(),u.uid],
+        phoneContacts:[...new Set([...(myData.phoneContacts||[]),phone])]});
+    box.remove();openChat(u.uid);
+  };
+  $("addPhone").onkeydown=e=>{if(e.key==="Enter")$("addGo").click();};
 }
 function checkFriendJoined(){
   if(!myData||!myData.phoneContacts||!myData.phoneContacts.length)return;
