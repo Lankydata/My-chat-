@@ -1034,8 +1034,8 @@ async function signup(){
   if(email.endsWith("@mychat.com"))return alert("Use real email wey you fit open");
   if(pass.length<6)return alert("Password must reach 6 characters");
   try{
-    let cred=await auth.createUserWithEmailAndPassword(email||authEmail(phone),pass)
-    await db.collection("users").doc(cred.user.uid)..set({name,phone,recoveryEmail:email,photo:"",blocked:[],contacts:[],lastSeen:Date.now(),createdAt:Date.now()});
+    let cred=await auth.createUserWithEmailAndPassword(email||authEmail(phone),pass);
+    await db.collection("users").doc(cred.user.uid).set({name,phone,recoveryEmail:email,photo:"",blocked:[],contacts:[],lastSeen:Date.now(),createdAt:Date.now()});
         if(email){
       await db.collection("phoneLookup").doc(phone.slice(1)).set({email:email,uid:cred.user.uid});
       try{await cred.user.sendEmailVerification();}catch(e){}
