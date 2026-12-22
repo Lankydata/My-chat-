@@ -1555,34 +1555,36 @@ function cancelRecording(){
 
 // ===== STATUS =====
 function postStatus(){
+function postStatus(){
   let old=$("statusBox");if(old)old.remove();
   let box=document.createElement("div");box.id="statusBox";
   box.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:flex-end;justify-content:center";
-  box.innerHTML=`<div style="background:#fff;color:#111;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:22px">
+  box.innerHTML=`<div style="background:#fff;color:#111;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:22px;max-height:92vh;overflow:auto">
     <h3 style="margin:0 0 16px">Add status</h3>
-    <textarea id="statusText" placeholder="Write your status..." style="width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #aaa;font-size:16px;min-height:90px"></textarea>
-    <button id="statusPost" style="width:100%;padding:15px;margin-top:12px;border:0;border-radius:12px;background:#25d366;color:#fff;font-weight:800;font-size:16px">✍️ Post text status</button>
-    <button id="statusPic" style="width:100%;padding:15px;margin-top:10px;border:0;border-radius:12px;background:#eef6f0;color:#111;font-weight:800;font-size:16px">🖼️ Picture status</button>
+    <img id="statusPreview" style="display:none;width:100%;max-height:300px;object-fit:cover;border-radius:14px;margin-bottom:12px">
+    <textarea id="statusText" placeholder="Write caption..." style="width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #aaa;font-size:16px;min-height:80px"></textarea>
+    <button id="statusPic" style="width:100%;padding:15px;margin-top:12px;border:0;border-radius:12px;background:#eef6f0;color:#111;font-weight:800;font-size:16px">🖼️ Choose picture</button>
+    <button id="statusPost" style="width:100%;padding:15px;margin-top:10px;border:0;border-radius:12px;background:#25d366;color:#fff;font-weight:800;font-size:16px">Post status</button>
     <button onclick="document.getElementById('statusBox').remove()" style="width:100%;padding:13px;margin-top:6px;border:0;background:transparent;font-size:15px;opacity:.7">Cancel</button>
   </div>`;
   document.body.appendChild(box);
   box.onclick=e=>{if(e.target===box)box.remove();};
+  $("statusPic").onclick=()=>$("statusInput").click();
   $("statusPost").onclick=async()=>{
     let text=$("statusText").value.trim();
-    if(!text)return;
-    await db.collection("status").add({uid:me.uid,name:myData.name,photo:myData.photo||"",text,image:"",viewers:[],createdAt:Date.now()});
-    box.remove();
-  };
-  $("statusPic").onclick=()=>{
-    window.pendingStatusText=$("statusText").value.trim();box.remove();
-    $("statusInput").click();
+    let image=window.pendingStatusImage||"";
+    if(!text&&!image)return;
+    await db.collection("status").add({uid:me.uid,name:myData.name,photo:myData.photo||"",text,image,viewers:[],createdAt:Date.now()});
+    window.pendingStatusImage="";
+    box.remove();alert("Status don post ✅");
   };
 }
 async function postStatusPic(input){
-  if(!input.files[0])return;
-  let image=await resizeImage(input.files[0],800,0.7);
-  await db.collection("status").add({uid:me.uid,name:myData.name,photo:myData.photo||"",text:window.pendingStatusText||"",image,viewers:[],createdAt:Date.now()});
-  input.value="";alert("Status don post ✅");
+  let f=input.files[0];if(!f)return;
+  window.pendingStatusImage=await compressImage(f,900,.72);
+  input.value="";
+  let img=$("statusPreview");
+  if(img){img.src=window.pendingStatusImage;img.style.display="block";}
 }
 async function myStatusMenu(){
   let mine=allStatus.filter(s=>s.uid===me.uid);
