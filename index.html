@@ -1622,8 +1622,8 @@ function viewStatus(id,isMine){
       viewers:firebase.firestore.FieldValue.arrayUnion(me.uid)
     }).catch(()=>{});
   }
-  $("statusView").innerHTML="<h3 style='color:#fff'>"+esc(s.name)+"</h3>"+
-    (s.image?"<img src='"+s.image+"'>":"")+(s.text?"<h2>"+esc(s.text)+"</h2>":"")+
+    $("statusView").innerHTML="<h3 style='color:#fff'>"+esc(s.name)+"</h3>"+
+    (s.image?"<img src='"+s.image+"' style='max-height:68vh'>":"")+(s.text?"<h2 style='color:#fff;margin:14px 0 4px'>"+esc(s.text)+"</h2>":"")+
     (s.edited?"<p><small>(edited)</small></p>":"")+
     (isMine?"<p>👁️ "+((s.viewers||[]).length)+" view(s)</p>":"")+
     "<p><small>Tap anywhere to close</small></p>";
