@@ -1384,30 +1384,65 @@ function searchInChat(){
   chatFilter=q.trim().toLowerCase();
   renderMessages();
 }
-async function msgMenu(id){
-  let m=msgCache[id],mine=m.sender===me.uid;
-  if(m.capsuleUntil&&Date.now()<m.capsuleUntil&&!mine)
-    return alert("🔒 Time Capsule still lock. E go open "+new Date(m.capsuleUntil).toLocaleString());
-  let choice=prompt("1 = React ❤️😂👍😮😢🙏\n2 = Reply\n3 = Star ⭐\n4 = Forward ↪️"+(mine&&m.text?"\n5 = Edit ✏️":"")+(mine?"\n6 = Delete":""));
-  if(choice==="1"){
-    let emoji=prompt("Type one: ❤️ 😂 👍 😮 😢 🙏");
-    if(emoji)await parentRef().collection("messages").doc(id).set({reactions:{[me.uid]:emoji}},{merge:true});
-  }else if(choice==="2"){
-    replyTo={name:m.senderName||current.title,text:m.text||(m.image?"📷 Photo":"🎤 Voice note")};
-    $("replyBar").innerHTML="↩️ Reply to <b>"+esc(replyTo.name)+"</b>: "+esc(replyTo.text)+" <span onclick='cancelReply()' style='float:right'>✖</span>";
+function msgMenu(id,m){
+  let mine=m.sender===me.uid;
+  let old=$("msgBox");if(old)old.remove();
+  let box=document.createElement("div");box.id="msgBox";
+  box.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:flex-end;justify-content:center";
+  let btn="width:100%;padding:15px;border:0;background:transparent;font-size:17px;text-align:left;border-top:1px solid #eee";
+  box.innerHTML=`<div style="background:#fff;color:#111;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:16px 8px 10px">
+    <div style="display:flex;justify-content:space-around;font-size:30px;padding:4px 8px 14px">
+      ${["❤️","😂","😮","😢","🙏","👍"].map(e=>`<span data-r="${e}" style="cursor:pointer">${e}</span>`).join("")}
+    </div>
+    <button id="mReply" style="${btn}">↩️ Reply</button>
+    <button id="mStar" style="${btn}">⭐ Star</button>
+    <button id="mFwd" style="${btn}">↪️ Forward</button>
+    ${mine&&m.text?`<button id="mEdit" style="${btn}">✏️ Edit</button>`:""}
+    ${mine?`<button id="mDel" style="${btn};color:#e53935">🗑️ Delete</button>`:""}
+    <div id="mEditBox"></div>
+    <button onclick="document.getElementById('msgBox').remove()" style="${btn};text-align:center;opacity:.7">Cancel</button>
+  </div>`;
+  document.body.appendChild(box);
+  box.onclick=e=>{if(e.target===box)box.remove();};
+  box.querySelectorAll("[data-r]").forEach(s=>s.onclick=async()=>{
+    await parentRef().collection("messages").doc(id)
+      .update({["reactions."+me.uid]:s.dataset.r});
+    box.remove();
+  });
+  $("mReply").onclick=()=>{
+    replyTo={name:m.senderName,text:m.text||(m.image?"📷 Photo":"🎤 Voice note")};
+    $("replyName").innerText=replyTo.name;
+    $("replyText").innerText=replyTo.text;
     $("replyBar").classList.remove("hidden");
-    $("msgInput").focus();
-  }else if(choice==="3"){
-    starred.unshift({name:m.senderName||current.title,text:m.text||(m.image?"📷 Photo":"🎤 Voice note"),at:Date.now()});
-    saveExtra();alert("Starred ⭐");
-  }else if(choice==="4"){
-    await forwardMsg(m);
-  }else if(choice==="5"&&mine&&m.text){
-    let text=prompt("Edit message:",m.text);
-    if(text&&text!==m.text)await parentRef().collection("messages").doc(id).update({text,edited:true});
-  }else if(choice==="6"&&mine){
-    if(confirm("Delete this message?"))await parentRef().collection("messages").doc(id).delete();
-  }
+    box.remove();$("msgInput").focus();
+  };
+  $("mStar").onclick=()=>{
+    starred.unshift({name:m.senderName||current.title,
+      text:m.text||(m.image?"📷 Photo":"🎤 Voice note"),at:Date.now()});
+    saveExtra();box.remove();alert("Starred ⭐");
+  };
+  $("mFwd").onclick=async()=>{box.remove();await forwardMsg(m);};
+  if($("mEdit"))$("mEdit").onclick=()=>{
+    $("mEditBox").innerHTML=`<div style="padding:12px">
+      <textarea id="mEditText" style="width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid #aaa;font-size:16px">${m.text.replace(/</g,"&lt;")}</textarea>
+      <button id="mSave" style="width:100%;padding:14px;margin-top:10px;border:0;border-radius:12px;background:#25d366;color:#fff;font-weight:800;font-size:16px">Save edit</button></div>`;
+    $("mEditText").focus();
+    $("mSave").onclick=async()=>{
+      let text=$("mEditText").value.trim();
+      if(text&&text!==m.text)
+        await parentRef().collection("messages").doc(id).update({text,edited:true});
+      box.remove();
+    };
+  };
+  if($("mDel"))$("mDel").onclick=async e=>{
+    if(e.target.dataset.sure!=="1"){
+      e.target.dataset.sure="1";
+      e.target.innerText="🗑️ Tap again to delete";
+      return;
+    }
+    await parentRef().collection("messages").doc(id).delete();
+    box.remove();
+  };
 }
 function cancelReply(){replyTo=null;$("replyBar").classList.add("hidden");}
 function typing(){
