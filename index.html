@@ -1554,12 +1554,29 @@ function cancelRecording(){
 }
 
 // ===== STATUS =====
-async function postStatus(){
-  let choice=prompt("1 = Text status\n2 = Picture status");
-  if(choice==="1"){
-    let text=prompt("Write your status:");
-    if(text)await db.collection("status").add({uid:me.uid,name:myData.name,photo:myData.photo||"",text,image:"",viewers:[],createdAt:Date.now()});
-  }else if(choice==="2")$("statusInput").click();
+function postStatus(){
+  let old=$("statusBox");if(old)old.remove();
+  let box=document.createElement("div");box.id="statusBox";
+  box.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:flex-end;justify-content:center";
+  box.innerHTML=`<div style="background:#fff;color:#111;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:22px">
+    <h3 style="margin:0 0 16px">Add status</h3>
+    <textarea id="statusText" placeholder="Write your status..." style="width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #aaa;font-size:16px;min-height:90px"></textarea>
+    <button id="statusPost" style="width:100%;padding:15px;margin-top:12px;border:0;border-radius:12px;background:#25d366;color:#fff;font-weight:800;font-size:16px">✍️ Post text status</button>
+    <button id="statusPic" style="width:100%;padding:15px;margin-top:10px;border:0;border-radius:12px;background:#eef6f0;color:#111;font-weight:800;font-size:16px">🖼️ Picture status</button>
+    <button onclick="document.getElementById('statusBox').remove()" style="width:100%;padding:13px;margin-top:6px;border:0;background:transparent;font-size:15px;opacity:.7">Cancel</button>
+  </div>`;
+  document.body.appendChild(box);
+  box.onclick=e=>{if(e.target===box)box.remove();};
+  $("statusPost").onclick=async()=>{
+    let text=$("statusText").value.trim();
+    if(!text)return;
+    await db.collection("status").add({uid:me.uid,name:myData.name,photo:myData.photo||"",text,image:"",viewers:[],createdAt:Date.now()});
+    box.remove();
+  };
+  $("statusPic").onclick=()=>{
+    box.remove();
+    $("statusInput").click();
+  };
 }
 async function postStatusPic(input){
   if(!input.files[0])return;
