@@ -117,7 +117,7 @@ body.dark .notifCard p{color:#8696a0}
 
 <div class="head" id="head">
 <div style="display:flex;align-items:center">
-<button class="back hidden" id="backBtn" onclick="showUsers()">←</button>
+<button class="back hidden" id="backBtn" onclick="goBack()">←</button>
 <h1 id="title">💬 MyChat</h1>
 </div>
 <div>
@@ -1124,7 +1124,10 @@ function renderAll(){
     return "<div class='user' onclick='if(!longPressed)openChat(\""+u.uid+"\")'"+rowAttrs(u.uid)+">"+avatarHTML(u)+"<div style='flex:1'><b>"+(pinned.includes(u.uid)?"📌 ":"")+esc(u.name)+(muted.includes(u.uid)?" 🔕":"")+"</b>"+unknown+"<br><small>"+esc(meta.lastText||lastSeenText(u))+"</small></div>"+badge(muted.includes(u.uid)?0:(meta.unread&&meta.unread[me.uid]))+"</div>";
   }).join(""):"<p><small>No contact yet. Tap ➕ Add contact by number.</small></p>";
 }
-
+let inChatView=false;
+function pushChatView(){if(!inChatView){history.pushState({chat:1},"");inChatView=true;}}
+function goBack(){if(inChatView)history.back();else showUsers();}
+window.addEventListener("popstate",function(){if(inChatView){inChatView=false;showUsers();}});
 function hideAll(){["usersView","groupView","chatView","broadcastView","settingsView","susuView"].forEach(id=>$(id).classList.add("hidden"));}
 function showUsers(){
   current=null;replyTo=null;chatFilter="";$("replyBar").classList.add("hidden");
@@ -1185,7 +1188,7 @@ function openGroup(id){
   openMessages(current.title);
 }
 function openMessages(title){
-  hideAll();$("chatView").classList.remove("hidden");
+  pushChatView();hideAll();$("chatView").classList.remove("hidden");
   $("backBtn").classList.remove("hidden");
   $("searchBtn").classList.remove("hidden");
   $("disappearBtn").classList.remove("hidden");
