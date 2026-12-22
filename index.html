@@ -1384,7 +1384,8 @@ function searchInChat(){
   chatFilter=q.trim().toLowerCase();
   renderMessages();
 }
-function msgMenu(id,m){
+function msgMenu(id){
+  let m=msgCache[id];if(!m)return;
   let mine=m.sender===me.uid;
   let old=$("msgBox");if(old)old.remove();
   let box=document.createElement("div");box.id="msgBox";
