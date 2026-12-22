@@ -1574,14 +1574,14 @@ function postStatus(){
     box.remove();
   };
   $("statusPic").onclick=()=>{
-    box.remove();
+    window.pendingStatusText=$("statusText").value.trim();box.remove();
     $("statusInput").click();
   };
 }
 async function postStatusPic(input){
   if(!input.files[0])return;
   let image=await resizeImage(input.files[0],800,0.7);
-  await db.collection("status").add({uid:me.uid,name:myData.name,photo:myData.photo||"",text:"",image,viewers:[],createdAt:Date.now()});
+  await db.collection("status").add({uid:me.uid,name:myData.name,photo:myData.photo||"",text:window.pendingStatusText||"",image,viewers:[],createdAt:Date.now()});
   input.value="";alert("Status don post ✅");
 }
 async function myStatusMenu(){
