@@ -799,28 +799,6 @@ async function addContact(){
   alert(u.name+" don add ✅");
   openChat(u.uid);
 }
-  // ===== 📇 FIND FRIENDS =====
-async function findFriends(){
-  let c=prompt("📇 Find Friends\n\n1 = Search by name / number\n2 = See all MyChat users\n3 = Invite friend on WhatsApp");
-  if(c==="3"){
-    let txt="Join me on MyChat 🎉 "+location.href;
-    if(navigator.share)return navigator.share({text:txt});
-    return window.open("https://wa.me/?text="+encodeURIComponent(txt));
-  }
-  let list=allUsers;
-  if(c==="1"){
-    let q=(prompt("Type friend name or phone number:")||"").toLowerCase().trim();
-    if(!q)return;
-    list=allUsers.filter(u=>u.name.toLowerCase().includes(q)||normalizePhone(u.phone).includes(normalizePhone(q)));
-  }else if(c!=="2")return;
-  if(!list.length)return alert("No user found 📇\nInvite am with option 3 make e join 🎉");
-  let txt=list.map((u,i)=>(i+1)+" = "+u.name+" • "+u.phone).join("\n");
-  let n=parseInt(prompt("🎉 MyChat users:\n"+txt+"\n\nType number to add & open chat"))-1;
-  if(!list[n])return;
-  if(!myContacts().includes(list[n].uid))
-    await db.collection("users").doc(me.uid).update({contacts:[...myContacts(),list[n].uid]});
-  openChat(list[n].uid);
-}
 function checkFriendJoined(){
   if(!myData||!myData.phoneContacts||!myData.phoneContacts.length)return;
   let friends=allUsers.filter(u=>myData.phoneContacts.includes(normalizePhone(u.phone)));
