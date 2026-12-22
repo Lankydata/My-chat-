@@ -391,7 +391,9 @@ let starred=JSON.parse(localStorage.getItem("STARRED")||"[]");
 
 function $(i){return document.getElementById(i);}
 function esc(s){let d=document.createElement("div");d.innerText=s||"";return d.innerHTML;}
-function validPhone(p){return /^0\d{9}$/.test(p.trim());}
+function normalizePhone(p){p=(p||"").trim().replace(/[\s()-]/g,"");if(p.startsWith("00"))p="+"+p.slice(2);if(/^0\d{9}$/.test(p))p="+233"+p.slice(1);return p;}
+function validPhone(p){return /^\+[1-9]\d{7,14}$/.test(normalizePhone(p));}
+function authEmail(p){p=normalizePhone(p);return (p.startsWith("+233")?"0"+p.slice(4):p.slice(1))+"@mychat.com";}
 let savedColor=localStorage.getItem("THEME");
 if(savedColor)$("head").style.background=savedColor;
 if(localStorage.getItem("DARK")==="1")document.body.classList.add("dark");
@@ -768,9 +770,10 @@ async function addContact(){
   let phone=prompt("Enter person phone number e.g. 0245800000");
   if(!phone)return;
   phone=phone.trim();
+  phone=normalizePhone(phone);
   if(!validPhone(phone))return alert("Enter correct number e.g. 0245800000");
-  if(phone===myData.phone)return alert("Na your own number be that 😂");
-  let u=allUsers.find(x=>x.phone===phone);
+  if(phone===normalizePhone(myData.phone)return alert("Na your own number be that 😂");
+  let u=allUsers.find(x=>normalizePhone(x.phone)===phone);
   if(!u)return alert("This number never register for MyChat yet. Invite am with ↗️ share button");
   if(myContacts().includes(u.uid)){
     alert(u.name+" don already dey your contacts ✅");
@@ -992,16 +995,18 @@ async function signup(){
   let name=$("name").value.trim(),phone=$("phone").value.trim(),pass=$("password").value;
   if(!name)return alert("Enter your name");
   if(!validPhone(phone))return alert("Enter correct phone e.g. 0245800000");
+  phone=normalizePhone(phone);
   if(pass.length<6)return alert("Password must reach 6 characters");
   try{
-    let cred=await auth.createUserWithEmailAndPassword(phone+"@mychat.com",pass);
+    let cred=await auth.createUserWithEmailAndPassword(authEmail(phone),pass);
     await db.collection("users").doc(cred.user.uid).set({name,phone,photo:"",blocked:[],contacts:[],lastSeen:Date.now(),createdAt:Date.now()});
   }catch(e){alert(e.code==="auth/email-already-in-use"?"This number don register, tap Login":e.message);}
 }
 async function login(){
   let phone=$("loginPhone").value.trim(),pass=$("loginPassword").value;
   if(!validPhone(phone))return alert("Enter correct phone e.g. 0245800000");
-  try{await auth.signInWithEmailAndPassword(phone+"@mychat.com",pass);}
+  phone=normalizePhone(phone);
+  try{await auth.signInWithEmailAndPassword(authEmail(phone),pass);}
   catch(e){alert("Login fail. Check number/password, or create account first.");}
 }
 function logout(){
