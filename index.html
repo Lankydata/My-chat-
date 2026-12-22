@@ -799,6 +799,42 @@ async function addContact(){
   alert(u.name+" don add ✅");
   openChat(u.uid);
 }
+  // ===== 📇 FIND FRIENDS =====
+async function findFriends(){
+  if(!("contacts" in navigator)||!("ContactsManager" in window))
+    return alert("Phone contacts no support for this browser 📇\nUse ➕ Add contact by number instead.");
+  let picked;
+  try{picked=await navigator.contacts.select(["name","tel"],{multiple:true});}
+  catch(e){return;}
+  if(!picked||!picked.length)return;
+  let nums=[...new Set([...(myData.phoneContacts||[]),
+    ...picked.flatMap(c=>(c.tel||[]).map(normalizePhone)).filter(validPhone)])];
+  let friends=allUsers.filter(u=>nums.includes(normalizePhone(u.phone)));
+  let contacts=[...new Set([...myContacts(),...friends.map(u=>u.uid)])];
+  await db.collection("users").doc(me.uid).update({phoneContacts:nums,contacts});
+  localStorage.setItem("KNOWN_FRIENDS",JSON.stringify(friends.map(u=>u.uid)));
+  if(!friends.length)return alert("No friend don register yet 📇\nWe go notify you when any of dem join MyChat 🎉");
+  let list=friends.map((u,i)=>(i+1)+" = "+u.name+" • "+u.phone).join("\n");
+  let n=parseInt(prompt("🎉 Friends on MyChat:\n"+list+"\n\nType number to open chat, or Cancel"))-1;
+  if(friends[n])openChat(friends[n].uid);
+}
+function checkFriendJoined(){
+  if(!myData||!myData.phoneContacts||!myData.phoneContacts.length)return;
+  let friends=allUsers.filter(u=>myData.phoneContacts.includes(normalizePhone(u.phone)));
+  let known=JSON.parse(localStorage.getItem("KNOWN_FRIENDS")||"null");
+  if(known===null){localStorage.setItem("KNOWN_FRIENDS",JSON.stringify(friends.map(u=>u.uid)));return;}
+  let fresh=friends.filter(u=>!known.includes(u.uid));
+  if(!fresh.length)return;
+  localStorage.setItem("KNOWN_FRIENDS",JSON.stringify(friends.map(u=>u.uid)));
+  fresh.forEach(u=>{
+    notifyUser("🎉 Friend don join MyChat!",u.name+" • "+u.phone);
+    if(confirm("🎉 "+u.name+" ("+u.phone+") don join MyChat!\n\nOpen chat now?")){
+      if(!myContacts().includes(u.uid))
+        db.collection("users").doc(me.uid).update({contacts:[...myContacts(),u.uid]});
+      openChat(u.uid);
+    }
+  });
+}
 async function removeContact(uid){
   await db.collection("users").doc(me.uid).update({contacts:myContacts().filter(x=>x!==uid)});
   alert("Contact don remove");
