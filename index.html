@@ -170,6 +170,7 @@ body.dark .notifCard p{color:#8696a0}
 <button class="btn" onclick="addContact()">➕ Add contact by number</button>
 <button class="btn alt" onclick="showCreateGroup()">➕ Create Group</button>
 <button class="btn alt" onclick="showBroadcast()">📢 Broadcast message</button>
+  <button class="btn" onclick="openSupport()">MyChat Support 🔵</button>
 <h3>Groups</h3><div id="groups"></div>
 <h3>My Contacts</h3><div id="users"></div>
 <p><small>🔐 Only people wey get your number fit start chat with you. Press and hold chat to pin or mute.</small></p>
@@ -389,6 +390,8 @@ if(Notification.permission==="granted")new Notification(n.title||"MyChat",{body:
 }catch(e){console.log("Push error",e);}
 const DATA_STORE_LINK="https://ln.run/databundle";
 function openDataStore(){window.open(DATA_STORE_LINK,"_blank");}
+  const ADMIN_UID="o8oDpzLyDNRKm8iUEt0jRwXNxOr1";
+function openSupport(){if(me.uid===ADMIN_UID)return alert("Na you be MyChat Support 🔵");openChat(ADMIN_UID);}
 
 let me=null,myData=null,allUsers=[],allGroups=[],allStatus=[],chatMeta={},msgCache={},currentMsgs=[];
 let current=null,unsubMsgs=null,unsubParent=null,lastTyping=0,replyTo=null,chatFilter="";
