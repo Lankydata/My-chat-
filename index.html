@@ -1746,9 +1746,7 @@ const escAdmin=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;","
 firebase.auth().onAuthStateChanged(async u=>{
   if(!u)return;
   let d=await db.collection("admins").doc(u.uid).get();
-  alert("UID: "+u.uid+"\nAdmin doc: "+d.exists+"\nActive: "+(d.exists?d.data().active:"none"));
-  alert(JSON.stringify(d.data()));
-  if(d.exists&&d.data().active===true){
+if(d.exists&&d.data().active===true){
     myAdminRole=d.data().role;
     A("adminBtn").classList.remove("hidden");
   }
