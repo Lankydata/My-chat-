@@ -150,6 +150,7 @@ body.dark .notifCard p{color:#8696a0}
 <input id="loginPhone" placeholder="Phone number e.g. 0245800000" inputmode="tel">
 <input id="loginPassword" type="password" placeholder="Password">
 <button class="btn" onclick="login()">Login</button>
+  <button class="btn alt" onclick="forgotPassword()">Forgot Password?</button>
 <p style="text-align:center">You never get account?
 <a href="#" onclick="showRegister();return false;" style="color:#075e54;font-weight:bold">Create Account</a></p>
 </div>
@@ -205,6 +206,14 @@ body.dark .notifCard p{color:#8696a0}
 <h3>📱 My Number</h3>
 <p id="setPhone"></p>
 </div>
+  <div class="setRow">
+<h3>📧 Password Recovery Email</h3>
+<p><small>Add email wey you fit open. If you forget password, reset link go go there.</small></p>
+<input id="recoveryEmail" type="email" placeholder="Your email e.g. name@gmail.com">
+<input id="recoveryPass" type="password" placeholder="Enter your current password">
+<button class="btn" onclick="saveRecoveryEmail()">Save Recovery Email</button>
+<p id="recoveryStatus"></p>
+  </div>
 <div class="setRow">
 <h3>🖼️ Profile Picture</h3>
 <label class="btn alt" for="profileInput">Change Profile Picture</label>
@@ -710,6 +719,8 @@ function showSettings(){
   $("title").innerText="⚙️ Settings";
   $("setName").value=myData.name||"";
   $("setPhone").innerText=myData.phone+"  (give am only people wey you wan make dem chat you 🔐)";
+  $("recoveryEmail").value=myData.recoveryEmail||"";
+$("recoveryStatus").innerText=myData.recoveryEmail?"Recovery email: "+myData.recoveryEmail:"No recovery email yet";
   $("darkBtn").innerText=document.body.classList.contains("dark")?"Turn Dark Mode Off":"Turn Dark Mode On";
   $("starredList").innerHTML=starred.length
     ? starred.map(s=>"<p>⭐ <b>"+esc(s.name)+"</b>: "+esc(s.text)+"</p>").join("")
@@ -748,6 +759,27 @@ async function saveName(){
   await db.collection("users").doc(me.uid).update({name});
   alert("Name don change ✅");
 }
+  async function saveRecoveryEmail(){
+  let email=$("recoveryEmail").value.trim().toLowerCase();
+  let pass=$("recoveryPass").value;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return alert("Enter correct email");
+  if(email.endsWith("@mychat.com"))return alert("Use real email wey you fit open");
+  if(!pass)return alert("Enter your current password");
+  try{
+    let cred=firebase.auth.EmailAuthProvider.credential(me.email,pass);
+    await me.reauthenticateWithCredential(cred);
+    await me.verifyBeforeUpdateEmail(email);
+    await db.collection("users").doc(me.uid).update({recoveryEmail:email});
+    try{
+      await db.collection("phoneLookup").doc(normalizePhone(myData.phone).slice(1)).set({email:email,uid:me.uid});
+    }catch(e){}
+    myData.recoveryEmail=email;
+    $("recoveryStatus").innerText="✅ Check "+email+" tap the verification link. After that, password recovery don ready.";
+    $("recoveryPass").value="";
+  }catch(e){
+    alert(e.code==="auth/wrong-password"||e.code==="auth/invalid-credential"?"Current password no correct":e.code==="auth/email-already-in-use"?"That email don already use for another account":e.message);
+  }
+  }
 function setTheme(color){
   localStorage.setItem("THEME",color);
   $("head").style.background=color;
@@ -1008,6 +1040,44 @@ async function login(){
   phone=normalizePhone(phone);
   try{await auth.signInWithEmailAndPassword(authEmail(phone),pass);}
   catch(e){alert("Login fail. Check number/password, or create account first.");}
+}
+  async function login(){
+  let id=$("loginPhone").value.trim(),pass=$("loginPassword").value;
+  if(!pass)return alert("Enter password");
+  try{
+    if(id.includes("@")){
+      await auth.signInWithEmailAndPassword(id.toLowerCase(),pass);
+    }else{
+      if(!validPhone(id))return alert("Enter correct phone e.g. 0245800000");
+      let phone=normalizePhone(id),email=authEmail(phone);
+      try{
+        let doc=await db.collection("phoneLookup").doc(phone.slice(1)).get();
+        if(doc.exists&&doc.data().email)email=doc.data().email;
+      }catch(e){}
+      try{
+        await auth.signInWithEmailAndPassword(email,pass);
+      }catch(e){
+        if(email!==authEmail(phone))await auth.signInWithEmailAndPassword(authEmail(phone),pass);
+        else throw e;
+      }
+    }
+  }catch(e){alert("Login fail. Check number/email and password.");}
+}
+async function forgotPassword(){
+  let id=$("loginPhone").value.trim();
+  if(!id)return alert("First enter your phone number or recovery email, then tap Forgot Password");
+  try{
+    let email=id.toLowerCase();
+    if(!id.includes("@")){
+      if(!validPhone(id))return alert("Enter correct phone e.g. 0245800000");
+      let phone=normalizePhone(id);
+      let doc=await db.collection("phoneLookup").doc(phone.slice(1)).get();
+      if(!doc.exists||!doc.data().email)return alert("No recovery email for this number yet. Login and add am for Settings, or enter your recovery email here.");
+      email=doc.data().email;
+    }
+    await auth.sendPasswordResetEmail(email);
+    alert("✅ Password reset link don go "+email+". Check inbox and spam.");
+  }catch(e){alert("No fit send reset link. Make sure recovery email don verify, or enter the email direct.");}
 }
 function logout(){
   if(confirm("Logout from MyChat?")){
