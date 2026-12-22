@@ -1739,4 +1739,135 @@ function cleanupCall(){
   $("remoteVideo").srcObject=null;$("localVideo").srcObject=null;
   $("callView").classList.add("hidden");
 }
-</script></body></html>
+let myAdminRole=null;
+const A=id=>document.getElementById(id);
+const escAdmin=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+firebase.auth().onAuthStateChanged(async u=>{
+  if(!u)return;
+  let d=await db.collection("admins").doc(u.uid).get();
+  if(d.exists&&d.data().active===true){
+    myAdminRole=d.data().role;
+    A("adminBtn").classList.remove("hidden");
+  }
+});
+
+async function auditAdmin(action,details){
+  await db.collection("auditLogs").add({
+    actorUid:me.uid,actorName:myData.name||"",
+    role:myAdminRole,action,details,createdAt:Date.now()
+  });
+}
+
+async function showAdmin(){
+  if(!myAdminRole)return alert("No admin access");
+  hideAll();A("adminView").classList.remove("hidden");
+  A("adminRoleText").textContent="Your role: "+myAdminRole;
+
+  let users=await db.collection("users").get();
+  let statuses=await db.collection("status").get();
+  A("adminStats").innerHTML=
+    "<p>👥 Users: <b>"+users.size+"</b></p>"+
+    "<p>⭕ Status: <b>"+statuses.size+"</b></p>";
+
+  A("superAdminBox").classList.toggle("hidden",myAdminRole!=="super_admin");
+  A("adminBroadcastBox").classList.toggle("hidden",!["super_admin","admin"].includes(myAdminRole));
+  A("adminStatusBox").classList.toggle("hidden",!["super_admin","admin","moderator"].includes(myAdminRole));
+
+  A("newAdminUser").innerHTML="";
+  users.forEach(doc=>{
+    if(doc.id===me.uid)return;
+    let u=doc.data(),o=document.createElement("option");
+    o.value=doc.id;
+    o.textContent=(u.name||"No name")+" "+(u.phone||"");
+    A("newAdminUser").appendChild(o);
+  });
+
+  if(myAdminRole==="super_admin"){
+    let admins=await db.collection("admins").get();
+    A("adminList").innerHTML="";
+    admins.forEach(doc=>{
+      let a=doc.data(),div=document.createElement("div");
+      div.innerHTML="<p>"+escAdmin(a.name||doc.id)+" - <b>"+escAdmin(a.role)+"</b></p>";
+      if(doc.id!==me.uid){
+        let b=document.createElement("button");
+        b.className="btn";b.textContent="Remove Admin";
+        b.onclick=()=>removeAdmin(doc.id,a.name||doc.id);
+        div.appendChild(b);
+      }
+      A("adminList").appendChild(div);
+    });
+
+    let logs=await db.collection("auditLogs").orderBy("createdAt","desc").limit(20).get();
+    A("auditList").innerHTML="";
+    logs.forEach(doc=>{
+      let l=doc.data(),p=document.createElement("p");
+      p.textContent=new Date(l.createdAt).toLocaleString()+" - "+
+        (l.actorName||l.actorUid)+" - "+l.action+" - "+l.details;
+      A("auditList").appendChild(p);
+    });
+  }
+
+  A("adminStatusList").innerHTML="";
+  statuses.forEach(doc=>{
+    let s=doc.data(),div=document.createElement("div");
+    div.innerHTML="<p>"+escAdmin(s.name||s.ownerName||"User")+": "+
+      escAdmin(s.text||s.caption||"📷 Photo")+"</p>";
+    let b=document.createElement("button");
+    b.className="btn";b.textContent="Delete Status";
+    b.onclick=()=>deleteAdminStatus(doc.id);
+    div.appendChild(b);
+    A("adminStatusList").appendChild(div);
+  });
+}
+
+async function addAdmin(){
+  let uid=A("newAdminUser").value;
+  let role=A("newAdminRole").value;
+  let name=A("newAdminUser").selectedOptions[0].textContent;
+  if(!uid)return alert("Choose person");
+  await db.collection("admins").doc(uid).set(
+    {name,role,active:true,addedBy:me.uid,updatedAt:Date.now()},{merge:true});
+  await auditAdmin("add_admin",name+" as "+role);
+  alert("Admin saved ✅");showAdmin();
+}
+
+async function removeAdmin(uid,name){
+  if(!confirm("Remove "+name+" as admin?"))return;
+  await db.collection("admins").doc(uid).delete();
+  await auditAdmin("remove_admin",name);
+  alert("Admin removed ✅");showAdmin();
+}
+
+async function deleteAdminStatus(id){
+  if(!confirm("Delete this status?"))return;
+  await db.collection("status").doc(id).delete();
+  await auditAdmin("delete_status",id);
+  alert("Status deleted ✅");showAdmin();
+}
+
+async function adminBroadcastAll(){
+  let text=A("adminBroadcastText").value.trim();
+  if(!text)return alert("Write announcement");
+  let users=await db.collection("users").get();
+  let ids=[];
+  users.forEach(doc=>{if(doc.id!==me.uid)ids.push(doc.id);});
+  if(!confirm("Send to "+ids.length+" people?"))return;
+
+  for(let uid of ids){
+    let chatId=[me.uid,uid].sort().join("_");
+    let ref=db.collection("chats").doc(chatId);
+    let snap=await ref.get();
+    let unread=(snap.exists&&snap.data().unread)||{};
+    unread[uid]=(unread[uid]||0)+1;
+    await ref.set({participants:[me.uid,uid],lastText:text,
+      lastAt:Date.now(),unread},{merge:true});
+    await ref.collection("messages").add({
+      sender:me.uid,senderName:myData.name,
+      createdAt:Date.now(),read:false,text,image:""
+    });
+  }
+  await auditAdmin("broadcast_all",ids.length+" people: "+text);
+  A("adminBroadcastText").value="";
+  alert("Broadcast sent give "+ids.length+" person 📢✅");
+         }</script></body></html>
