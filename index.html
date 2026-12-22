@@ -1138,6 +1138,7 @@ auth.onAuthStateChanged(async user=>{
     let mine=snap.docs.find(d=>d.id===me.uid);
     if(mine)myData=mine.data();
         updateWelcome();
+        checkFriendJoined();
     renderAll();
     if(!$("settingsView").classList.contains("hidden"))renderBlocked();
   });
