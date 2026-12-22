@@ -1260,8 +1260,8 @@ function openChat(uid){
   $("callBtn").classList.toggle("hidden",support);
   $("groupBtn").classList.add("hidden");
   $("susuBtn").classList.add("hidden");
-  $("saveBtn").classList.toggle("hidden",myContacts().includes(uid));
-  openMessages(u.name+" • "+lastSeenText(u));
+  $("saveBtn").classList.toggle("hidden",support||myContacts().includes(uid));
+  openMessages(support?"MyChat Support 🔵":u.name+" • "+lastSeenText(u));
 }
 function openGroup(id){
   let g=allGroups.find(x=>x.id===id);
