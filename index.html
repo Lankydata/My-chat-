@@ -168,12 +168,37 @@ body.dark .notifCard p{color:#8696a0}
 <button class="btn" onclick="addContact()">➕ Add contact by number</button>
 <button class="btn alt" onclick="showBroadcast()">📢 Broadcast message</button>
   <button class="btn" onclick="openSupport()">MyChat Support 🔵</button>
+  <button class="btn hidden" id="adminBtn" onclick="showAdmin()">👑 Admin Panel</button>
 <h3>Groups</h3><div id="groups"></div>
 <h3>My Contacts</h3><div id="users"></div>
 <p><small>🔐 Only people wey get your number fit start chat with you. Press and hold chat to pin or mute.</small></p>
 </div>
 
-<div class="body hidden" id="settingsView">
+<div class="body hidden" id="adminView">
+<h2>👑 Admin Panel</h2>
+<p id="adminRoleText"></p>
+<div id="adminStats"></div>
+<div id="superAdminBox" class="hidden">
+<h3>➕ Add Admin</h3>
+<select id="newAdminUser"></select>
+<select id="newAdminRole">
+<option value="admin">Admin</option>
+<option value="moderator">Moderator</option>
+<option value="viewer">Viewer</option>
+</select>
+<button class="btn" onclick="addAdmin()">Add / Update Admin</button>
+<h3>🛡️ Admins</h3><div id="adminList"></div>
+<h3>🔒 Security Log</h3><div id="auditList"></div>
+</div>
+<div id="adminBroadcastBox" class="hidden">
+<h3>📢 Broadcast to ALL</h3>
+<textarea id="adminBroadcastText" placeholder="Write announcement..."></textarea>
+<button class="btn" onclick="adminBroadcastAll()">Send to Everybody</button>
+</div>
+<div id="adminStatusBox" class="hidden">
+<h3>🗑️ Manage Status</h3><div id="adminStatusList"></div>
+</div>
+</div><div class="body hidden" id="settingsView">
   <div class="setRow">
 <h3>👥 Groups</h3>
 <button class="btn alt" onclick="showCreateGroup()">➕ Create Group</button>
