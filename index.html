@@ -138,6 +138,7 @@ body.dark .notifCard p{color:#8696a0}
 <p><small>Join MyChat, chat private with your people.</small></p>
 <input id="name" placeholder="Your name e.g. Adam Kofi">
 <input id="phone" placeholder="Phone number e.g. 0245800000" inputmode="tel">
+  <input id="regEmail" type="email" placeholder="Email (optional, for password recovery)">
 <input id="password" type="password" placeholder="Password (6+ characters)">
 <button class="btn" onclick="signup()">Create Account</button>
 <p style="text-align:center">You don get account already?
@@ -1025,13 +1026,21 @@ async function groupMenu(){
 
 async function signup(){
   let name=$("name").value.trim(),phone=$("phone").value.trim(),pass=$("password").value;
+    let email=$("regEmail").value.trim().toLowerCase();
   if(!name)return alert("Enter your name");
   if(!validPhone(phone))return alert("Enter correct phone e.g. 0245800000");
   phone=normalizePhone(phone);
+    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return alert("Enter correct email, or leave am empty");
+  if(email.endsWith("@mychat.com"))return alert("Use real email wey you fit open");
   if(pass.length<6)return alert("Password must reach 6 characters");
   try{
-    let cred=await auth.createUserWithEmailAndPassword(authEmail(phone),pass);
-    await db.collection("users").doc(cred.user.uid).set({name,phone,photo:"",blocked:[],contacts:[],lastSeen:Date.now(),createdAt:Date.now()});
+    let cred=await auth.createUserWithEmailAndPassword(email||authEmail(phone),pass)
+    await db.collection("users").doc(cred.user.uid)..set({name,phone,recoveryEmail:email,photo:"",blocked:[],contacts:[],lastSeen:Date.now(),createdAt:Date.now()});
+        if(email){
+      await db.collection("phoneLookup").doc(phone.slice(1)).set({email:email,uid:cred.user.uid});
+      try{await cred.user.sendEmailVerification();}catch(e){}
+      alert("✅ Account ready. Check "+email+" verify am. You fit login with phone or email.");
+        }
   }catch(e){alert(e.code==="auth/email-already-in-use"?"This number don register, tap Login":e.message);}
 }
 async function login(){
