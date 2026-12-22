@@ -772,7 +772,7 @@ async function addContact(){
   phone=phone.trim();
   phone=normalizePhone(phone);
   if(!validPhone(phone))return alert("Enter correct number e.g. 0245800000");
-  if(phone===normalizePhone(myData.phone)return alert("Na your own number be that 😂");
+  if(phone===normalizePhone(myData.phone))return alert("Na your own number be that 😂");
   let u=allUsers.find(x=>normalizePhone(x.phone)===phone);
   if(!u)return alert("This number never register for MyChat yet. Invite am with ↗️ share button");
   if(myContacts().includes(u.uid)){
