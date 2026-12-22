@@ -585,34 +585,12 @@ function checkNotify(key,unread,title,body,isCurrentChat){
 }
 
 // ===== 🇬🇭 PROVERB OF THE DAY =====
-const PROVERBS=[
-"Obi nkyere kwan mu owuo. Nobody shows the way to death, live wisely.",
-"Anoma antu a, obua da. If the bird does not fly, it sleeps hungry.",
-"Nea onnim no sua a, ohu. He who does not know can learn.",
-"Oba nyansafo wobu no be, wonka no asem. A wise child is spoken to in proverbs.",
-"Duamako nko, na eto dua. One tree does not make a forest.",
-"Obi nnim a, obi kyere. If one does not know, another teaches.",
-"Sika nni hie, nanso enye den. Money has no roots, yet it is heavy to carry.",
-"Aboa a onni dua no, Onyame na opra ne ho. God drives flies away from the tailless animal.",
-"Nyansa bon mu ne dwin. Wisdom is not in the head of one person.",
-"Obi rekofa wo dofo a, na woama no kwan. If someone will take your lover, you gave the chance.",
-"Enye anomaa nyinaa na wodi ne nam. Not every bird is eaten.",
-"Ohene ba nni awerehow. A royal child does not know sorrow.",
-"Woforo dua pa a, na yepia wo. When you climb a good tree, people push you up.",
-"Abusua ye dom. The family is an army.",
-"Nsa baako nkura adesoa. One hand cannot lift a heavy load.",
-"Obi nsa aka ne ho a, na wadi ne ho. When your hand touches yourself, you have eaten yourself.",
-"Asetena mu nsem, obi nnim. Nobody knows tomorrow.",
-"Denkyem da nsuo mu nso ohwe nsuo. The crocodile lives in water but still thirsts.",
-"Obi nnae a, onnim dee odae. He who has not slept does not know his dream.",
-"Kwakuo ne ne ba, obiara ne ne dee. The monkey and its child, each has its own."
-];
-(function(){
-  let now=new Date();
-  let start=new Date(now.getFullYear(),0,0);
-  let day=Math.floor((now-start)/86400000);
-  $("proverbText").innerText=PROVERBS[day%PROVERBS.length];
-})();
+// ===== 👋 WELCOME =====
+function updateWelcome(){
+  let first=((myData&&myData.name)||"").trim().split(" ")[0];
+  let date=new Date().toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+  $("welcomeBox").innerText="👋 Welcome"+(first?", "+first:"")+"! • "+date;
+}
 
 // ===== 🔒 TIME CAPSULE =====
 async function createCapsule(){
