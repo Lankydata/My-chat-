@@ -1248,15 +1248,16 @@ function parentRef(){
 }
 function openChat(uid){
   let u=allUsers.find(x=>x.uid===uid);
+  let support=uid===ADMIN_UID&&me.uid!==ADMIN_UID;
   if(!u)return;
-  if(!isKnown(u))return alert("Add this person by number first 🔐");
+  if(!support&&!isKnown(u))return alert("Add this person by number first 🔐");
   if((u.blocked||[]).includes(me.uid))return alert("You no fit chat this person.");
   let chatId=[me.uid,uid].sort().join("_");
-  current={type:"dm",id:chatId,other:uid,title:u.name};
+  current={type:"dm",id:chatId,other:uid,title:support?"MyChat Support 🔵":u.name};
   db.collection("chats").doc(chatId).set({participants:[me.uid,uid],["unread."+me.uid]:0},{merge:true});
   prevUnread[uid]=0;
-  $("blockBtn").classList.remove("hidden");
-  $("callBtn").classList.remove("hidden");
+  $("blockBtn").classList.toggle("hidden",support);
+  $("callBtn").classList.toggle("hidden",support);
   $("groupBtn").classList.add("hidden");
   $("susuBtn").classList.add("hidden");
   $("saveBtn").classList.toggle("hidden",myContacts().includes(uid));
