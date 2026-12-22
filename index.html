@@ -800,27 +800,26 @@ async function addContact(){
   openChat(u.uid);
 }
   // ===== 📇 FIND FRIENDS =====
-function findFriends(){
-  let inp=document.createElement("input");
-  inp.type="file";inp.accept=".vcf,text/vcard,text/x-vcard";
-  inp.onchange=async()=>{
-    let f=inp.files[0];if(!f)return;
-    let txt=await f.text();
-    let found=[...txt.matchAll(/^TEL[^:\r\n]*:([^\r\n]+)/gim)].map(m=>m[1]);
-    if(!found.length)found=txt.match(/\+?\d[\d\s()-]{7,}\d/g)||[];
-    let nums=[...new Set([...(myData.phoneContacts||[]),
-      ...found.map(normalizePhone).filter(validPhone)])];
-    if(!nums.length)return alert("No number inside that file 📇");
-    let friends=allUsers.filter(u=>nums.includes(normalizePhone(u.phone)));
-    let contacts=[...new Set([...myContacts(),...friends.map(u=>u.uid)])];
-    await db.collection("users").doc(me.uid).update({phoneContacts:nums,contacts});
-    localStorage.setItem("KNOWN_FRIENDS",JSON.stringify(friends.map(u=>u.uid)));
-    if(!friends.length)return alert("We save "+nums.length+" numbers 📇\nNo friend don register yet, we go notify you when dem join 🎉");
-    let list=friends.map((u,i)=>(i+1)+" = "+u.name+" • "+u.phone).join("\n");
-    let n=parseInt(prompt("🎉 Friends on MyChat:\n"+list+"\n\nType number to open chat, or Cancel"))-1;
-    if(friends[n])openChat(friends[n].uid);
-  };
-  inp.click();
+async function findFriends(){
+  let c=prompt("📇 Find Friends\n\n1 = Search by name / number\n2 = See all MyChat users\n3 = Invite friend on WhatsApp");
+  if(c==="3"){
+    let txt="Join me on MyChat 🎉 "+location.href;
+    if(navigator.share)return navigator.share({text:txt});
+    return window.open("https://wa.me/?text="+encodeURIComponent(txt));
+  }
+  let list=allUsers;
+  if(c==="1"){
+    let q=(prompt("Type friend name or phone number:")||"").toLowerCase().trim();
+    if(!q)return;
+    list=allUsers.filter(u=>u.name.toLowerCase().includes(q)||normalizePhone(u.phone).includes(normalizePhone(q)));
+  }else if(c!=="2")return;
+  if(!list.length)return alert("No user found 📇\nInvite am with option 3 make e join 🎉");
+  let txt=list.map((u,i)=>(i+1)+" = "+u.name+" • "+u.phone).join("\n");
+  let n=parseInt(prompt("🎉 MyChat users:\n"+txt+"\n\nType number to add & open chat"))-1;
+  if(!list[n])return;
+  if(!myContacts().includes(list[n].uid))
+    await db.collection("users").doc(me.uid).update({contacts:[...myContacts(),list[n].uid]});
+  openChat(list[n].uid);
 }
 function checkFriendJoined(){
   if(!myData||!myData.phoneContacts||!myData.phoneContacts.length)return;
