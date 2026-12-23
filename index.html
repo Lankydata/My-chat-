@@ -1275,7 +1275,7 @@ let inChatView=false;
 function pushChatView(){if(!inChatView){history.pushState({chat:1},"");inChatView=true;}}
 function goBack(){if(inChatView)history.back();else showUsers();}
 window.addEventListener("popstate",function(){if(inChatView){inChatView=false;showUsers();}});
-function hideAll(){["usersView","adminView","groupView","chatView","broadcastView","settingsView","susuView"].forEach(id=>$(id).classList.add("hidden"));}
+function hideAll(){["usersView","findFriendsView","adminView","groupView","chatView","broadcastView","settingsView","susuView"].forEach(id=>$(id).classList.add("hidden"));}
 function showUsers(){
   current=null;replyTo=null;chatFilter="";$("replyBar").classList.add("hidden");
   if(unsubMsgs)unsubMsgs();
