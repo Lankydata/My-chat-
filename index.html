@@ -823,6 +823,30 @@ function setWallColor(color){
 // ===== CONTACTS =====
 function myContacts(){return (myData&&myData.contacts)||[];}
 function isKnown(u){return myContacts().includes(u.uid)||!!chatMeta[u.uid];}
+  // ===== FIND FRIENDS =====
+function findFriendsStatus(){return (myData&&myData.findFriendsStatus)||"off";}
+function updateFindFriendsSettings(){
+  let s=$("findFriendsStatus"),b=$("findFriendsToggleBtn");
+  if(!s||!b||!myData)return;
+  let st=findFriendsStatus();
+  if(st==="approved"){s.innerText="✅ Admin don approve you. You dey show for Find Friends.";b.innerText="Turn OFF";}
+  else if(st==="pending"){s.innerText="⏳ Waiting for admin approval. You never dey show yet.";b.innerText="Cancel Request";}
+  else if(st==="rejected"){s.innerText="❌ Admin no approve your last request.";b.innerText="Request Again";}
+  else{s.innerText="You no dey show for Find Friends.";b.innerText="Turn ON, Request Approval";}
+}
+async function toggleFindFriendsVisibility(){
+  let st=findFriendsStatus();
+  if(st==="approved"||st==="pending"){
+    if(!confirm("Turn OFF Find Friends? You go disappear and you no go fit see others."))return;
+    await db.collection("users").doc(me.uid).update({findFriendsStatus:"off"});
+    myData.findFriendsStatus="off";
+  }else{
+    await db.collection("users").doc(me.uid).update({findFriendsStatus:"pending",findFriendsRequestedAt:Date.now()});
+    myData.findFriendsStatus="pending";
+    alert("⏳ Request don go give admin. Wait for approval.");
+  }
+  updateFindFriendsSettings();
+}
 function addContact(){
   let old=$("addBox");if(old)old.remove();
   let box=document.createElement("div");box.id="addBox";
