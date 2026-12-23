@@ -867,9 +867,14 @@ function renderFindFriends(){
   let blocked=myData.blocked||[];
   let people=allUsers.filter(u=>u.findFriendsStatus==="approved"&&!blocked.includes(u.uid));
   listBox.innerHTML=people.length?people.map(u=>{
-    let btn=myContacts().includes(u.uid)
-      ?"<button class='btn alt' onclick='openChat(\""+u.uid+"\")'>Message</button>"
-      :"<button class='btn' onclick='sendFriendRequest(\""+u.uid+"\")'>Send Request</button>";
+    let req=allFriendRequests.find(r=>r.participants&&r.participants.includes(me.uid)&&r.participants.includes(u.uid));
+let btn=(myContacts().includes(u.uid)||(req&&req.status==="accepted"))
+?"<button class='btn alt' onclick='openChat(\""+u.uid+"\")'>Message</button>"
+:(req&&req.status==="pending"&&req.from===me.uid)
+?"<button class='btn alt' disabled>Request Sent</button>"
+:(req&&req.status==="pending")
+?"<button class='btn alt' disabled>Respond Above</button>"
+:"<button class='btn' onclick='sendFriendRequest(\""+u.uid+"\")'>Send Request</button>";
     return "<div class='user'><div class='avatar'>"+esc((u.name||"?")[0].toUpperCase())+"</div><div style='flex:1'><b>"+esc(u.name)+"</b><br><small>Approved member ✅</small></div>"+btn+"</div>";
   }).join(""):"<p><small>No approved person yet.</small></p>";
 }
