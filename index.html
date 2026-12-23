@@ -823,6 +823,24 @@ function setWallColor(color){
 // ===== CONTACTS =====
 function myContacts(){return (myData&&myData.contacts)||[];}
 function isKnown(u){return myContacts().includes(u.uid)||!!chatMeta[u.uid]||allFriendRequests.some(r=>r.status==="accepted"&&r.participants.includes(u.uid));}
+  let autoSavingContacts=false;
+async function autoSaveChatContacts(){
+  if(!me||!myData||autoSavingContacts)return;
+  let blocked=myData.blocked||[];
+  let fresh=Object.keys(chatMeta).filter(uid=>
+    uid&&uid!==me.uid&&uid!==ADMIN_UID&&
+    !blocked.includes(uid)&&!myContacts().includes(uid)&&
+    (chatMeta[uid].lastAt||chatMeta[uid].lastText));
+  if(!fresh.length)return;
+  autoSavingContacts=true;
+  try{
+    let contacts=[...myContacts(),...fresh];
+    await db.collection("users").doc(me.uid).update({contacts});
+    myData.contacts=contacts;
+    renderAll();
+  }catch(e){}
+  autoSavingContacts=false;
+}
   // ===== FIND FRIENDS =====
 function findFriendsStatus(){return (myData&&myData.findFriendsStatus)||"off";}
 function updateFindFriendsSettings(){
