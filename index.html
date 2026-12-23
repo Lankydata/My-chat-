@@ -822,7 +822,7 @@ function setWallColor(color){
 
 // ===== CONTACTS =====
 function myContacts(){return (myData&&myData.contacts)||[];}
-function isKnown(u){return myContacts().includes(u.uid)||!!chatMeta[u.uid];}
+function isKnown(u){return myContacts().includes(u.uid)||!!chatMeta[u.uid]||allFriendRequests.some(r=>r.status==="accepted"&&r.participants.includes(u.uid));}
   // ===== FIND FRIENDS =====
 function findFriendsStatus(){return (myData&&myData.findFriendsStatus)||"off";}
 function updateFindFriendsSettings(){
@@ -846,6 +846,71 @@ async function toggleFindFriendsVisibility(){
     alert("⏳ Request don go give admin. Wait for approval.");
   }
   updateFindFriendsSettings();
+}
+  function showFindFriends(){
+  hideAll();$("findFriendsView").classList.remove("hidden");
+  $("backBtn").classList.remove("hidden");
+  $("title").innerText="👥 Find Friends";
+  renderFindFriends();
+}
+function backFromFindFriends(){showUsers();}
+function renderFindFriends(){
+  let reqBox=$("friendRequests"),listBox=$("findFriendsList");
+  if(!reqBox||!listBox||!myData)return;
+  if(findFriendsStatus()!=="approved"){
+    let st=findFriendsStatus();
+    reqBox.innerHTML="<p><small>"+(st==="pending"?"⏳ Waiting for admin approval. You no fit see anybody yet.":"🔒 Only admin-approved people fit see Find Friends. Turn am ON for Settings first.")+"</small></p>";
+    listBox.innerHTML="";
+    return;
+  }
+  let blocked=myData.blocked||[];
+  let people=allUsers.filter(u=>u.findFriendsStatus==="approved"&&!blocked.includes(u.uid));
+  listBox.innerHTML=people.length?people.map(u=>{
+    let btn=myContacts().includes(u.uid)
+      ?"<button class='btn alt' onclick='openChat(\""+u.uid+"\")'>Message</button>"
+      :"<button class='btn' onclick='sendFriendRequest(\""+u.uid+"\")'>Send Request</button>";
+    return "<div class='user'><div class='avatar'>"+esc((u.name||"?")[0].toUpperCase())+"</div><div style='flex:1'><b>"+esc(u.name)+"</b><br><small>Approved member ✅</small></div>"+btn+"</div>";
+  }).join(""):"<p><small>No approved person yet.</small></p>";
+}
+  let allFriendRequests=[];
+async function sendFriendRequest(uid){
+  if(findFriendsStatus()!=="approved")return alert("🔒 Admin must approve you first.");
+  let u=allUsers.find(x=>x.uid===uid);
+  if(!u||u.findFriendsStatus!=="approved")return alert("This person no dey approved for Find Friends.");
+  let id=[me.uid,uid].sort().join("_");
+  let ref=db.collection("friendRequests").doc(id);
+  let snap=await ref.get();
+  if(snap.exists){
+    let r=snap.data();
+    if(r.status==="accepted")return openChat(uid);
+    if(r.status==="pending")return alert("⏳ Request don already dey pending.");
+    if(r.status==="declined"&&r.from===me.uid)return alert("This person decline before. No spam am.");
+  }
+  await ref.set({from:me.uid,to:uid,participants:[me.uid,uid],status:"pending",createdAt:Date.now()});
+  alert("✅ Friend request don send give "+u.name);
+}
+async function respondFriendRequest(id,accept){
+  let r=allFriendRequests.find(x=>x.id===id);
+  if(!r)return;
+  await db.collection("friendRequests").doc(id).update({status:accept?"accepted":"declined",respondedAt:Date.now()});
+  if(accept&&!myContacts().includes(r.from)){
+    await db.collection("users").doc(me.uid).update({contacts:[...myContacts(),r.from]});
+    myData.contacts=[...myContacts(),r.from];
+  }
+  renderFindFriends();
+}
+function renderFriendRequests(){
+  let box=$("friendRequests");if(!box)return;
+  let incoming=allFriendRequests.filter(r=>r.to===me.uid&&r.status==="pending");
+  let badge=$("friendReqBadge");
+  if(badge)badge.innerText=incoming.length?"("+incoming.length+")":"";
+  if(findFriendsStatus()!=="approved")return;
+  box.innerHTML=incoming.length?incoming.map(r=>{
+    let u=allUsers.find(x=>x.uid===r.from);
+    return "<div class='user'><div style='flex:1'><b>"+esc(u?u.name:"Unknown")+"</b><br><small>Wan be your friend</small></div>"+
+    "<button class='btn' onclick='respondFriendRequest(\""+r.id+"\",true)'>Accept</button>"+
+    "<button class='btn alt' onclick='respondFriendRequest(\""+r.id+"\",false)'>Decline</button></div>";
+  }).join(""):"<p><small>No new request.</small></p>";
 }
 function addContact(){
   let old=$("addBox");if(old)old.remove();
