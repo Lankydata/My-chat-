@@ -1273,8 +1273,16 @@ auth.onAuthStateChanged(async user=>{
         updateWelcome();
         checkFriendJoined();
     renderAll();
+    updateFindFriendsSettings();
+if(!$("findFriendsView").classList.contains("hidden"))renderFindFriends();
     if(!$("settingsView").classList.contains("hidden"))renderBlocked();
   });
+  db.collection("friendRequests").where("participants","array-contains",me.uid).onSnapshot(snap=>{
+  allFriendRequests=snap.docs.map(d=>({id:d.id,...d.data()}));
+  renderFriendRequests();
+  renderAll();
+  if(!$("findFriendsView").classList.contains("hidden"))renderFindFriends();
+});
   db.collection("chats").where("participants","array-contains",me.uid).onSnapshot(snap=>{
     chatMeta={};
     snap.docs.forEach(d=>{
