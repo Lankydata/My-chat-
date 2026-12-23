@@ -1866,7 +1866,32 @@ async function auditAdmin(action,details){
   });
 }
 
-async function showAdmin(){
+function renderAdminFindFriends(users){
+  let box=A("adminFindFriendsList");if(!box)return;
+  let pending=[],approved=[];
+  users.forEach(doc=>{
+    let u=doc.data();
+    if(u.findFriendsStatus==="pending")pending.push({uid:doc.id,...u});
+    if(u.findFriendsStatus==="approved")approved.push({uid:doc.id,...u});
+  });
+  box.innerHTML=
+    "<p><small>Pending: "+pending.length+"</small></p>"+
+    (pending.length?pending.map(u=>
+      "<div class='user'><div style='flex:1'><b>"+escAdmin(u.name)+"</b><br><small>"+escAdmin(u.phone)+"</small></div>"+
+      "<button class='btn' onclick='setFindFriendsApproval(\""+u.uid+"\",\"approved\")'>Approve</button>"+
+      "<button class='btn alt' onclick='setFindFriendsApproval(\""+u.uid+"\",\"rejected\")'>Reject</button></div>"
+    ).join(""):"<p><small>No pending request.</small></p>")+
+    "<p><small>Approved: "+approved.length+"</small></p>"+
+    approved.map(u=>
+      "<div class='user'><div style='flex:1'><b>"+escAdmin(u.name)+"</b><br><small>"+escAdmin(u.phone)+"</small></div>"+
+      "<button class='btn alt' onclick='setFindFriendsApproval(\""+u.uid+"\",\"off\")'>Remove</button></div>"
+    ).join("");
+}
+async function setFindFriendsApproval(uid,status){
+  await db.collection("users").doc(uid).update({findFriendsStatus:status,findFriendsReviewedAt:Date.now(),findFriendsReviewedBy:me.uid});
+  alert("✅ Done: "+status);
+  showAdmin();
+    }async function showAdmin(){
   if(!myAdminRole)return alert("No admin access");
   hideAll();A("adminView").classList.remove("hidden");
   A("adminRoleText").textContent="Your role: "+myAdminRole;
@@ -1880,6 +1905,8 @@ async function showAdmin(){
   A("superAdminBox").classList.toggle("hidden",myAdminRole!=="super_admin");
   A("adminBroadcastBox").classList.toggle("hidden",!["super_admin","admin"].includes(myAdminRole));
   A("adminStatusBox").classList.toggle("hidden",!["super_admin","admin","moderator"].includes(myAdminRole));
+  A("adminFindFriendsBox").classList.toggle("hidden",!["super_admin","admin"].includes(myAdminRole));
+renderAdminFindFriends(users);
 
   A("newAdminUser").innerHTML="";
   users.forEach(doc=>{
