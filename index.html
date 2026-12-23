@@ -205,7 +205,16 @@ body.dark .notifCard p{color:#8696a0}
 <div id="adminStatusBox" class="hidden">
 <h3>🗑️ Manage Status</h3><div id="adminStatusList"></div>
 </div>
+  <div id="adminFindFriendsBox" class="hidden">
+<h3>👥 Find Friends Approval</h3>
+<div id="adminFindFriendsList"></div>
+  </div>
 </div><div class="body hidden" id="settingsView">
+  <div class="setRow">
+<h3>👥 Find Friends</h3>
+<p><small id="findFriendsStatus">You no dey show for Find Friends.</small></p>
+<button class="btn alt" id="findFriendsToggleBtn" onclick="toggleFindFriendsVisibility()">Turn ON, Request Approval</button>
+  </div>
   <div class="setRow">
 <h3>👥 Groups</h3>
 <button class="btn alt" onclick="showCreateGroup()">➕ Create Group</button>
