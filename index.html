@@ -751,6 +751,7 @@ $("recoveryStatus").innerText=myData.recoveryEmail?"Recovery email: "+myData.rec
     : "<p><small>No starred message yet</small></p>";
   renderBlocked();
   updateNotifBtn();
+  updateFindFriendsSettings();
 }
 function renderBlocked(){
   let blocked=myData.blocked||[];
