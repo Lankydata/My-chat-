@@ -863,6 +863,7 @@ function renderFindFriends(){
     listBox.innerHTML="";
     return;
   }
+  renderFriendRequests();
   let blocked=myData.blocked||[];
   let people=allUsers.filter(u=>u.findFriendsStatus==="approved"&&!blocked.includes(u.uid));
   listBox.innerHTML=people.length?people.map(u=>{
