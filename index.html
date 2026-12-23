@@ -1318,6 +1318,7 @@ if(!$("findFriendsView").classList.contains("hidden"))renderFindFriends();
         current&&current.type==="dm"&&current.other===other);
     });
     renderAll();updateTitle();
+    autoSaveChatContacts();
   });
   db.collection("groups").where("members","array-contains",me.uid).onSnapshot(snap=>{
     allGroups=snap.docs.map(d=>({id:d.id,...d.data()}));
