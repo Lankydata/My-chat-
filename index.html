@@ -2245,12 +2245,12 @@ div.appendChild(ok); div.appendChild(no); list.appendChild(div);
 });
 }
 async function decideAppeal(uid,approve){
-let decision=prompt(approve?"Decision message for user:":"Reason for rejection:","");
-if(decision===null)return;
+showInput(approve?"Decision message for user":"Reason for rejection","Type message...",async decision=>{
 if(approve)await db.collection("users").doc(uid).update({banned:false,banReason:""});
 await db.collection("appeals").doc(uid).update({status:approve?"approved":"rejected",decision:decision||(approve?"Your appeal was approved. You are unbanned.":"Your appeal was rejected."),decidedAt:Date.now()});
 alert(approve?"User unbanned":"Appeal rejected");
 loadAdminModeration();
+},"");
                                               }function renderAdminUsers(){
   let box=$("adminUsersList");if(!box)return;
   let q=($("adminUserSearch").value||"").toLowerCase();
