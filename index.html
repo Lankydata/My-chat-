@@ -1821,6 +1821,7 @@ function sendStatusReply(){
   let s=window.currentStatusList[window.currentStatusIndex];
   if(!s||s.uid===me.uid)return;
   clearTimeout(window.statusTimer);
+ $("statusView").classList.add("hidden");
   replyTo={name:s.name||"Status",text:"📸 Status: "+(s.text||"Photo")};
   openChat(s.uid);
   if(!current||current.type!=="dm"||current.other!==s.uid){replyTo=null;return;}
