@@ -1751,7 +1751,7 @@ function postStatus(){
 }
 async function postStatusPic(input){
   let f=input.files[0];if(!f)return;
-  window.pendingStatusImage=await compressImage(f,900,.72);
+  window.pendingStatusImage=await resizeImage(f,900,.72);
   input.value="";
   let img=$("statusPreview");
   if(img){img.src=window.pendingStatusImage;img.style.display="block";}
