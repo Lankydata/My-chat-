@@ -1787,9 +1787,31 @@ async function myStatusMenu(){
     postStatus();
   }
 }
+  function statusPeople(includeMine){
+  let blocked=myData.blocked||[],latest={};
+  allStatus.forEach(s=>{if(!latest[s.uid])latest[s.uid]=s;});
+  return Object.values(latest).filter(s=>{
+    if(s.uid===me.uid)return includeMine;
+    let u=allUsers.find(x=>x.uid===s.uid);
+    return u&&!blocked.includes(s.uid)&&(isKnown(u)||(u.contacts||[]).includes(me.uid));
+  });
+}
+function moveStatus(step){
+  let cur=allStatus.find(s=>s.id===window.currentStatusId);
+  if(!cur)return;
+  let people=statusPeople(cur.uid===me.uid);
+  let i=people.findIndex(s=>s.uid===cur.uid),n=people[i+step];
+  if(!n){clearTimeout(window.statusTimer);$("statusView").classList.add("hidden");return;}
+  viewStatus(n.id,n.uid===me.uid);
+}
+function nextStatus(){moveStatus(1);}
+function prevStatus(){moveStatus(-1);}
 function viewStatus(id,isMine){
   let s=allStatus.find(x=>x.id===id);
   if(!s)return;
+  window.currentStatusId=id;
+clearTimeout(window.statusTimer);
+window.statusTimer=setTimeout(nextStatus,5000);
   if(s.uid!==me.uid){
     db.collection("status").doc(id).update({
       viewers:firebase.firestore.FieldValue.arrayUnion(me.uid)
