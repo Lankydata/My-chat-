@@ -1169,7 +1169,7 @@ async function groupMenu(){
   if(!g)return;
   let admin=g.createdBy===me.uid;
   let nameOf=uid=>uid===me.uid?"You":(allUsers.find(u=>u.uid===uid)||{}).name||uid;
-  let choice=prompt("Members: "+let opts=[
+  let opts=[
 ["👥 See members ("+g.members.length+")",()=>alert(g.members.map(nameOf).join("\n"))]
 ];
 if(admin){
