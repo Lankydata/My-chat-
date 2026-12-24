@@ -1505,6 +1505,7 @@ function showUsers(){
   renderAll();
 }
 function showCreateGroup(){
+  pushScreen("groupCreate");
   hideAll();$("groupView").classList.remove("hidden");
   $("backBtn").classList.remove("hidden");$("title").innerText="New Group";
   let blocked=myData.blocked||[];
