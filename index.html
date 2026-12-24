@@ -1354,7 +1354,7 @@ function renderAll(){
       return isKnown(u)||(u.contacts||[]).includes(me.uid);
     }).map(s=>{
       let u=allUsers.find(x=>x.uid===s.uid);
-      return "<div class='statusItem' onclick='viewStatus(\""+s.id+"\")'>"+avatarHTML(u)+esc(s.name)+"</div>";
+      return "<div class='statusItem' onclick='openPersonStatus(\""+s.uid+"\")'>"+avatarHTML(u)+esc(s.name)+"</div>";
     }).join("");
   let q=($("search").value||"").toLowerCase();
   let groups=sortPinned(allGroups.filter(g=>g.name.toLowerCase().includes(q)),g=>g.id);
