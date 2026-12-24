@@ -1429,7 +1429,7 @@ function showUsers(){
   if(unsubParent)unsubParent();
   hideAll();
   $("usersView").classList.remove("hidden");
-  ["backBtn","blockBtn","callBtn","searchBtn","groupBtn","disappearBtn","saveBtn","susuBtn"].forEach(id=>$(id).classList.add("hidden"));
+  ["backBtn","blockBtn","callBtn","searchBtn","groupBtn","disappearBtn","saveBtn"].forEach(id=>$(id).classList.add("hidden"));
   $("title").innerText="💬 MyChat";
   renderAll();
 }
