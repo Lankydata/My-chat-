@@ -1169,30 +1169,40 @@ async function groupMenu(){
   if(!g)return;
   let admin=g.createdBy===me.uid;
   let nameOf=uid=>uid===me.uid?"You":(allUsers.find(u=>u.uid===uid)||{}).name||uid;
-  let choice=prompt("Members: "+g.members.length+(admin?" (you be admin 👑)":"")+
-    "\n1 = See members"+(admin?"\n2 = Add person\n3 = Remove person\n4 = Delete group":"")+"\n5 = Leave group");
-  if(choice==="1")alert(g.members.map(nameOf).join("\n"));
-  else if(choice==="2"&&admin){
-    let cand=allUsers.filter(u=>myContacts().includes(u.uid)&&!g.members.includes(u.uid));
-    if(!cand.length)return alert("No contact to add. Add contact by number first");
-    let n=parseInt(prompt(cand.map((u,i)=>(i+1)+" = "+u.name).join("\n")))-1;
-    if(cand[n])await db.collection("groups").doc(g.id).update({members:[...g.members,cand[n].uid]});
-  }else if(choice==="3"&&admin){
-    let cand=g.members.filter(x=>x!==me.uid);
-    let n=parseInt(prompt(cand.map((uid,i)=>(i+1)+" = "+nameOf(uid)).join("\n")))-1;
-    if(cand[n])await db.collection("groups").doc(g.id).update({members:g.members.filter(x=>x!==cand[n])});
-  }else if(choice==="4"&&admin){
-    if(confirm("Delete this group for everybody?")){
-      await db.collection("groups").doc(g.id).delete();showUsers();
-    }
-  }else if(choice==="5"){
-    if(confirm("Leave this group?")){
-      await db.collection("groups").doc(g.id).update({members:g.members.filter(x=>x!==me.uid)});
-      showUsers();
-    }
-  }
+  let choice=prompt("Members: "+let opts=[
+["👥 See members ("+g.members.length+")",()=>alert(g.members.map(nameOf).join("\n"))]
+];
+if(admin){
+opts.push(["➕ Add person",()=>{
+let cand=allUsers.filter(u=>myContacts().includes(u.uid)&&!g.members.includes(u.uid));
+if(!cand.length)return alert("No contact to add. Add contact by number first");
+showMenu("Add person",cand.map(u=>[u.name,async()=>{
+await db.collection("groups").doc(g.id).update({members:firebase.firestore.FieldValue.arrayUnion(u.uid)});
+alert(u.name+" don join 🎉");
+}]));
+}]);
+opts.push(["➖ Remove person",()=>{
+let cand=g.members.filter(uid=>uid!==me.uid);
+showMenu("Remove person",cand.map(uid=>[nameOf(uid),async()=>{
+await db.collection("groups").doc(g.id).update({members:firebase.firestore.FieldValue.arrayRemove(uid)});
+alert("Removed");
+}]));
+}]);
+opts.push(["🗑️ Delete group",async()=>{
+if(confirm("Delete this group for everybody?")){
+await db.collection("groups").doc(g.id).delete();
+closeChat();
 }
-
+}]);
+}
+opts.push(["🚪 Leave group",async()=>{
+if(confirm("Leave this group?")){
+await db.collection("groups").doc(g.id).update({members:firebase.firestore.FieldValue.arrayRemove(me.uid)});
+closeChat();
+}
+}]);
+showMenu(g.name+(admin?" (you be admin 👑)":""),opts);
+}
 async function signup(){
   let name=$("name").value.trim(),phone=$("phone").value.trim(),pass=$("password").value;
     let email=$("regEmail").value.trim().toLowerCase();
