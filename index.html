@@ -922,6 +922,7 @@ async function toggleFindFriendsVisibility(){
   updateFindFriendsSettings();
 }
   function showFindFriends(){
+    pushScreen("findFriends");
   hideAll();$("findFriendsView").classList.remove("hidden");
   $("backBtn").classList.remove("hidden");
   $("title").innerText="👥 Find Friends";
