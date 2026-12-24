@@ -2211,6 +2211,7 @@ let a=doc.data();
 let div=document.createElement("div");
 div.style.cssText="border:1px solid #444;border-radius:10px;padding:10px;margin:8px 0";
 div.innerHTML="<b>"+esc(a.name||"User")+"</b><p>"+esc(a.email||"")+"</p><p>"+esc(a.message||"")+"</p>";
+  if(a.previousDecision)div.innerHTML+="<p style='color:#ff9800'><b>⚠️ Appeal #"+(a.appealCount||2)+" - Previous rejection:</b> "+esc(a.previousDecision)+"</p>"+(a.previousMessage?"<p><b>Previous appeal:</b> "+esc(a.previousMessage)+"</p>":"");
 let ok=document.createElement("button"); ok.textContent="✅ Approve & Unban";
 ok.onclick=()=>decideAppeal(doc.id,true);
 let no=document.createElement("button"); no.textContent="❌ Reject";
