@@ -1818,7 +1818,7 @@ function sendStatusReply(){
   if(!inp)return;
   let text=inp.value.trim();
   if(!text)return;
-  let s=window.currentStatusList[window.currentStatusIndex];
+  let s=allStatus.find(x=>x.id===window.currentStatusId);
   if(!s||s.uid===me.uid)return;
   clearTimeout(window.statusTimer);
  $("statusView").classList.add("hidden");
