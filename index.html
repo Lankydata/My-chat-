@@ -468,8 +468,25 @@ async function applyInvite(newUid){
       text:"Welcome to MyChat",
       image:""
     });
-    localStorage.removeItem("MYCHAT_REF");
+    
   }catch(e){console.log("Invite error",e);}
+}
+  let inviteHandled=false;
+async function handleInviteLink(){
+  if(inviteHandled||!me)return;
+  let ref=localStorage.getItem("MYCHAT_REF");
+  if(!ref)return;
+  if(ref===me.uid){localStorage.removeItem("MYCHAT_REF");return;}
+  if(!allUsers.find(u=>u.uid===ref))return;
+  inviteHandled=true;
+  try{
+    await db.collection("users").doc(me.uid).update({contacts:firebase.firestore.FieldValue.arrayUnion(ref)});
+    await db.collection("users").doc(ref).update({contacts:firebase.firestore.FieldValue.arrayUnion(me.uid)}).catch(()=>{});
+    if(myData&&!myContacts().includes(ref))myData.contacts=[...myContacts(),ref];
+  }catch(e){console.log("Invite open error",e);}
+  localStorage.removeItem("MYCHAT_REF");
+  history.replaceState(null,"",location.pathname);
+  openChat(ref);
 }
 function openSupport(){if(me.uid===ADMIN_UID)return alert("Na you be MyChat Support 🔵");openChat(ADMIN_UID);}
 
