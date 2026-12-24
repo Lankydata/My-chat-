@@ -371,7 +371,7 @@ body.dark .notifCard p{color:#8696a0}
 </div>
 </div>
 
-<div id="statusView" class="hidden" onclick="this.classList.add('hidden')"></div>
+<div id="statusView" class="hidden" onclick="clearTimeout(window.statusTimer);this.classList.add('hidden')"></div>
 <div id="callView" class="hidden">
 <video id="remoteVideo" autoplay playsinline></video>
 <video id="localVideo" autoplay playsinline muted></video>
