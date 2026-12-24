@@ -200,6 +200,15 @@ body.dark .notifCard p{color:#8696a0}
 <h3>👥 Find Friends Approval</h3>
 <div id="adminFindFriendsList"></div>
   </div>
+  <div id="adminReportsBox" class="hidden">
+<h3>🚨 Reports</h3>
+<div id="adminReportsList"></div>
+</div>
+<div id="adminUsersBox" class="hidden">
+<h3>🚫 Manage Users / Ban</h3>
+<input id="adminUserSearch" placeholder="🔍 Search name or phone..." oninput="renderAdminUsers()">
+<div id="adminUsersList"></div>
+</div>
 </div><div class="body hidden" id="settingsView">
   <div class="setRow">
 <h3>👥 Find Friends</h3>
