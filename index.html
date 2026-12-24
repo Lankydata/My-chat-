@@ -1813,7 +1813,10 @@ function moveStatus(step){
 }
 function nextStatus(){moveStatus(1);}
 function prevStatus(){moveStatus(-1);}
-function viewStatus(id,isMine){
+function openPersonStatus(uid){
+  let q=statusPeople(uid===me.uid).filter(s=>s.uid===uid);
+  if(q.length)viewStatus(q[0].id,uid===me.uid);
+                         }function viewStatus(id,isMine){
   let s=allStatus.find(x=>x.id===id);
   if(!s)return;
   window.currentStatusId=id;
