@@ -690,21 +690,25 @@ function updateWelcome(){
 
 // ===== 🔒 TIME CAPSULE =====
 async function createCapsule(){
-  let text=prompt("Write your time capsule message 🔒");
-  if(!text)return;
-  let choice=prompt("When e go open?\n1 = After 1 hour\n2 = Tomorrow\n3 = After 1 week\n4 = Choose date");
-  let until=null;
-  if(choice==="1")until=Date.now()+3600000;
-  else if(choice==="2")until=Date.now()+86400000;
-  else if(choice==="3")until=Date.now()+7*86400000;
-  else if(choice==="4"){
-    let d=prompt("Type date like this: 2026-12-25");
-    if(!d)return;
-    until=new Date(d+"T09:00:00").getTime();
-    if(!until||until<=Date.now())return alert("Choose future date");
-  }else return;
-  await deliver({text,capsuleUntil:until},"🔒 Time Capsule");
-  alert("Capsule lock 🔒 E go open "+new Date(until).toLocaleString());
+showInput("Write your time capsule message 🔐","Type message...",text=>{
+if(!text)return;
+let save=async until=>{
+await db.collection("capsules").add({uid:me.uid,name:myData.name,text,until,created:Date.now()});
+alert("🔐 Capsule don lock! E go open "+new Date(until).toLocaleString());
+};
+showMenu("When e go open?",[
+["⏰ After 1 hour",()=>save(Date.now()+3600000)],
+["🌅 Tomorrow",()=>save(Date.now()+86400000)],
+["📅 After 1 week",()=>save(Date.now()+7*86400000)],
+["🗓️ Choose date",()=>{
+showInput("Enter date (YYYY-MM-DD)","2027-01-01",d=>{
+let t=new Date(d).getTime();
+if(!t||t<Date.now()){alert("Date no correct 😅");return}
+save(t);
+},"");
+}]
+]);
+},"");
 }
 
 // ===== LOGIN / REGISTER =====
