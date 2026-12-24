@@ -2157,7 +2157,8 @@ function reportStats(uid){
 }
 
 async function loadAdminModeration(users){
-  adminUsersCache=users;
+  let adminRole=myAdminRole==="super_admin"?"super":myAdminRole;
+  adminUsersCache=users&&users.docs?users.docs.map(d=>({id:d.id,...d.data()})):(users||[]);
   $("adminReportsBox").classList.toggle("hidden",!(adminRole==="super"||adminRole==="admin"||adminRole==="moderator"));
   $("adminUsersBox").classList.toggle("hidden",!(adminRole==="super"||adminRole==="admin"));
   try{
