@@ -1061,13 +1061,15 @@ function viewFullImage(src){
   $("statusView").classList.remove("hidden");
 }
 async function createPoll(){
-  let question=prompt("Poll question e.g. Match today?");
-  if(!question)return;
-  let opts=prompt("Options, separate with comma e.g. Yes, No, Maybe");
-  if(!opts)return;
-  let options=opts.split(",").map(s=>s.trim()).filter(Boolean);
-  if(options.length<2)return alert("Put at least 2 options");
-  await deliver({text:"",poll:{question,options,votes:{}}},"📊 "+question);
+showInput("📊 Poll question","e.g. Match today?",question=>{
+if(!question)return;
+showInput("Options, separate with comma","Yes, No, Maybe",async opts=>{
+if(!opts)return;
+let options=opts.split(",").map(s=>s.trim()).filter(Boolean);
+if(options.length<2)return alert("Put at least 2 options");
+await deliver({text:"",poll:{question,options,votes:{}}},"📊 "+question);
+},"");
+},"");
 }
 async function votePoll(id,index){
   let ref=parentRef().collection("messages").doc(id);
