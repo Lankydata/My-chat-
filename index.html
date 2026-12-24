@@ -2138,7 +2138,7 @@ let btn=document.getElementById("appealBtn");
 if(btn)btn.onclick=async()=>{
 let msg=document.getElementById("appealText").value.trim();
 if(!msg)return alert("Write your appeal first");
-await ref.set({uid:u.uid,name:(myData&&myData.name)||"",email:u.email||"",message:msg,status:"pending",decision:"",previousDecision:(a&&a.decision)||"",previousMessage:(a&&a.message)||"",appealCount:((a&&a.appealCount)||(a?1:0))+1,createdAt:Date.now()
+await ref.set({uid:u.uid,name:(myData&&myData.name)||"",email:u.email||"",message:msg,status:"pending",decision:"",previousDecision:(a&&a.decision)||"",previousMessage:(a&&a.message)||"",appealCount:((a&&a.appealCount)||(a?1:0))+1,createdAt:Date.now()});
 alert("Appeal sent. Admin will review it.");
 location.reload();
 };
