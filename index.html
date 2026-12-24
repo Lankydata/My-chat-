@@ -792,6 +792,7 @@ function showRegister(){
 
 // ===== SETTINGS =====
 function showSettings(){
+  pushScreen("settings");
   hideAll();$("settingsView").classList.remove("hidden");
   $("backBtn").classList.remove("hidden");
   ["saveBtn","disappearBtn","groupBtn","searchBtn","callBtn","blockBtn","susuBtn"].forEach(id=>$(id).classList.add("hidden"));
