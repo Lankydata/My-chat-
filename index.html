@@ -2183,25 +2183,26 @@ async function reportCurrent(){
   if(!current||current.type!=="dm"||current.other===ADMIN_UID)return;
 let currentChat=current.other,currentName=current.title;
   let reasons=["Spam","Harassment / Bullying","Scam / Fraud","Sexual content","Hate speech","Fake account","Other"];
-  let choice=prompt("Report "+(currentName||"this user")+"\n\n"+reasons.map((r,i)=>(i+1)+". "+r).join("\n")+"\n\nType number:");
-  if(!choice)return;
-  let reason=reasons[parseInt(choice)-1];
-  if(!reason){toast("Invalid choice");return;}
-  let details=prompt("Add details (optional):")||"";
-  try{
-    await db.collection("reports").add({
-      reporterUid:me.uid,
-      reporterName:myData.name||"User",
-      reportedUid:currentChat,
-      reportedName:currentName||"User",
-      reason:reason,
-      details:details,
-      status:"open",
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
-    await recalcReports(currentChat);
-    toast("✅ Report sent. Thank you.");
-  }catch(e){toast("Report failed: "+e.message);}
+  showMenu("Report "+(currentName||"this user"),reasons.map(reason=>[reason,()=>{
+showInput("Add details (optional)","Type details...",async details=>{
+try{
+await db.collection("reports").add({
+reporter:me.uid,
+reporterName:myData.name||"",
+reported:currentChat,
+reportedName:currentName||"",
+reason,
+details:details||"",
+status:"open",
+created:Date.now()
+});
+toast("✅ Report sent. Thank you");
+}catch(e){
+console.error(e);
+toast("❌ Report failed");
+}
+},"");
+}]));
 }
 
 function reportStats(uid){
