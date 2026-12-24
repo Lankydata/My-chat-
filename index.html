@@ -1449,6 +1449,7 @@ function openChat(uid){
   db.collection("chats").doc(chatId).set({participants:[me.uid,uid],["unread."+me.uid]:0},{merge:true});
   prevUnread[uid]=0;
   $("blockBtn").classList.toggle("hidden",support);
+  $("reportBtn").classList.toggle("hidden",support);
   $("callBtn").classList.toggle("hidden",support);
   $("groupBtn").classList.add("hidden");
   $("saveBtn").classList.toggle("hidden",support||myContacts().includes(uid));
@@ -1460,6 +1461,7 @@ function openGroup(id){
   db.collection("groups").doc(id).update({["unread."+me.uid]:0}).catch(()=>{});
   prevUnread[id]=0;
   $("blockBtn").classList.add("hidden");
+  $("reportBtn").classList.add("hidden");
   $("callBtn").classList.add("hidden");
   $("saveBtn").classList.add("hidden");
   $("groupBtn").classList.remove("hidden");
