@@ -1996,6 +1996,7 @@ async function setFindFriendsApproval(uid,status){
   A("adminStatusBox").classList.toggle("hidden",!["super_admin","admin","moderator"].includes(myAdminRole));
   A("adminFindFriendsBox").classList.toggle("hidden",!["super_admin","admin"].includes(myAdminRole));
 renderAdminFindFriends(users);
+  await loadAdminModeration(users);
 
   A("newAdminUser").innerHTML="";
   users.forEach(doc=>{
