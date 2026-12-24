@@ -2126,7 +2126,8 @@ async function recalcReports(uid){
 }
 
 async function reportCurrent(){
-  if(!currentChat||currentChat==="support")return;
+  if(!current||current.type!=="dm"||current.other===ADMIN_UID)return;
+let currentChat=current.other,currentName=current.title;
   let reasons=["Spam","Harassment / Bullying","Scam / Fraud","Sexual content","Hate speech","Fake account","Other"];
   let choice=prompt("Report "+(currentName||"this user")+"\n\n"+reasons.map((r,i)=>(i+1)+". "+r).join("\n")+"\n\nType number:");
   if(!choice)return;
