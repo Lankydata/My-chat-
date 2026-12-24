@@ -2101,6 +2101,7 @@ async function adminBroadcastAll(){
   alert("Broadcast sent give "+ids.length+" person 📢✅");
          }let adminUsersCache=[],adminReportsCache=[];
 
+function toast(msg){alert(msg);}
 function checkBanned(){
   let old=$("bannedOverlay");
   if(!myData||!myData.banned){if(old)old.remove();return;}
