@@ -1406,7 +1406,7 @@ window.addEventListener("popstate",function(){
     }else showUsers();
   }finally{restoringNav=false;}
 });
-function hideAll(){["usersView","findFriendsView","adminView","groupView","chatView","broadcastView","settingsView","susuView"].forEach(id=>$(id).classList.add("hidden"));}
+function hideAll(){["usersView","findFriendsView","adminView","groupView","chatView","broadcastView","settingsView"].forEach(id=>$(id).classList.add("hidden"));}
 function showUsers(){
   current=null;replyTo=null;chatFilter="";$("replyBar").classList.add("hidden");
   if(unsubMsgs)unsubMsgs();
