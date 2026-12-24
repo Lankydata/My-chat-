@@ -2201,7 +2201,31 @@ async function loadAdminModeration(users){
   if(adminRole==="super"||adminRole==="admin")await loadAdminAppeals();
 }
 
-function renderAdminUsers(){
+async function loadAdminAppeals(){
+let list=$("adminAppealsList"); list.innerHTML="Loading...";
+let snap=await db.collection("appeals").where("status","==","pending").get();
+if(snap.empty){list.innerHTML="<p>No pending appeals</p>";return;}
+list.innerHTML="";
+snap.forEach(doc=>{
+let a=doc.data();
+let div=document.createElement("div");
+div.style.cssText="border:1px solid #444;border-radius:10px;padding:10px;margin:8px 0";
+div.innerHTML="<b>"+esc(a.name||"User")+"</b><p>"+esc(a.email||"")+"</p><p>"+esc(a.message||"")+"</p>";
+let ok=document.createElement("button"); ok.textContent="✅ Approve & Unban";
+ok.onclick=()=>decideAppeal(doc.id,true);
+let no=document.createElement("button"); no.textContent="❌ Reject";
+no.onclick=()=>decideAppeal(doc.id,false);
+div.appendChild(ok); div.appendChild(no); list.appendChild(div);
+});
+}
+async function decideAppeal(uid,approve){
+let decision=prompt(approve?"Decision message for user:":"Reason for rejection:","");
+if(decision===null)return;
+if(approve)await db.collection("users").doc(uid).update({banned:false,banReason:""});
+await db.collection("appeals").doc(uid).update({status:approve?"approved":"rejected",decision:decision||(approve?"Your appeal was approved. You are unbanned.":"Your appeal was rejected."),decidedAt:Date.now()});
+alert(approve?"User unbanned":"Appeal rejected");
+loadAdminModeration();
+                                              }function renderAdminUsers(){
   let box=$("adminUsersList");if(!box)return;
   let q=($("adminUserSearch").value||"").toLowerCase();
   let list=adminUsersCache.filter(u=>u.id!==me.uid&&((u.name||"").toLowerCase().includes(q)||(u.email||"").toLowerCase().includes(q)));
