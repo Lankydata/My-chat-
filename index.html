@@ -1788,13 +1788,20 @@ async function myStatusMenu(){
   }
 }
   function statusPeople(includeMine){
-  let blocked=myData.blocked||[],latest={};
-  allStatus.forEach(s=>{if(!latest[s.uid])latest[s.uid]=s;});
-  return Object.values(latest).filter(s=>{
-    if(s.uid===me.uid)return includeMine;
-    let u=allUsers.find(x=>x.uid===s.uid);
-    return u&&!blocked.includes(s.uid)&&(isKnown(u)||(u.contacts||[]).includes(me.uid));
+  let blocked=myData.blocked||[],people=[],seen={};
+  allStatus.forEach(s=>{
+    if(!seen[s.uid]){seen[s.uid]=1;people.push(s.uid);}
   });
+  people=people.filter(uid=>{
+    if(uid===me.uid)return includeMine;
+    let u=allUsers.find(x=>x.uid===uid);
+    return u&&!blocked.includes(uid)&&(isKnown(u)||(u.contacts||[]).includes(me.uid));
+  });
+  let queue=[];
+  people.forEach(uid=>{
+    allStatus.filter(s=>s.uid===uid).slice().reverse().forEach(s=>queue.push(s));
+  });
+  return queue;
 }
 function moveStatus(step){
   let cur=allStatus.find(s=>s.id===window.currentStatusId);
