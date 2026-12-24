@@ -1169,6 +1169,7 @@ async function toggleDisappearing(){
 function showBroadcast(){
   let contacts=allUsers.filter(u=>myContacts().includes(u.uid));
   if(!contacts.length)return alert("Add contact first with ➕ button");
+  pushScreen("broadcast");
   hideAll();$("broadcastView").classList.remove("hidden");
   $("backBtn").classList.remove("hidden");
   $("title").innerText="📢 Broadcast";
