@@ -1432,7 +1432,7 @@ async function createGroup(){
   let members=[...document.querySelectorAll(".memberCheck:checked")].map(c=>c.value);
   if(!name)return alert("Enter group name");
   if(!members.length)return alert("Select at least one person");
-  let ref=await db.collection("groups").add({name,members:[me.uid,...members],createdBy:me.uid,lastText:"Group created",lastAt:Date.now(),unread:{},typing:{},susu:{amount:0,paid:{},round:1}});
+  let ref=await db.collection("groups").add({name,members:[me.uid,...members],createdBy:me.uid,lastText:"Group created",lastAt:Date.now(),unread:{},typing:{}}});
   openGroup(ref.id);
 }
 function parentRef(){
