@@ -1778,33 +1778,33 @@ async function postStatusPic(input){
 async function myStatusMenu(){
   let mine=allStatus.filter(s=>s.uid===me.uid);
   if(!mine.length)return postStatus();
-  let latest=mine[0];
-  let allViewers=[...new Set(mine.flatMap(s=>s.viewers||[]))];let choice=prompt("1 = See who viewed 👁️ ("+(allViewers.length)+")\n2 = View my status\n3 = Edit status ✏️\n4 = Delete status 🗑️\n5 = Post new status");
-  if(choice==="1"){
-    let viewers=[...new Set(mine.flatMap(s=>s.viewers||[]))];
-    if(!viewers.length)return alert("Nobody don view your status yet 👀");
-    let names=viewers.map(uid=>{
-      let u=allUsers.find(x=>x.uid===uid);
-      return "👁️ "+(u?u.name+" ("+u.phone+")":"Unknown");
-    });
-    alert("Viewed by "+viewers.length+" person:\n\n"+names.join("\n"));
-  }else if(choice==="2"){
-    openPersonStatus(me.uid);
-  }else if(choice==="3"){
-    let text=prompt("Edit your status text:",latest.text||"");
-    if(text!==null){
-      await db.collection("status").doc(latest.id).update({text,edited:true});
-      alert("Status don edit ✏️✅");
-    }
-  }else if(choice==="4"){
-    if(confirm("Delete your status?")){
-      await db.collection("status").doc(latest.id).delete();
-      alert("Status don delete 🗑️");
-    }
-  }else if(choice==="5"){
-    postStatus();
-  }
+  async function myStatusMenu(){
+let mine=allStatus.filter(s=>s.uid===me.uid);
+if(!mine.length){postStatus();return}
+let latest=mine[0];
+showMenu("My Status",[
+["👀 See who viewed",async()=>{
+let snap=await db.collection("status").doc(latest.id).collection("views").get();
+if(snap.empty){alert("Nobody don view am yet 👀");return}
+let names=[];snap.forEach(d=>{let u=allUsers[d.id];names.push(u?u.name:d.id)});
+alert("👀 Viewed by:\n"+names.join("\n"));
+}],
+["▶️ View my status",()=>openStatusViewer(me.uid)],
+["✏️ Edit status text",()=>{
+showInput("Edit your status text","Type status...",async text=>{
+await db.collection("status").doc(latest.id).update({text,edited:true});
+alert("Status don edit ✏️✅");
+},latest.text||"");
+}],
+["🗑️ Delete my status",async()=>{
+if(confirm("Delete your status?")){
+await db.collection("status").doc(latest.id).delete();
+alert("Status don delete 🗑️");
 }
+}],
+["➕ Post new status",()=>postStatus()]
+]);
+  }
   function statusPeople(includeMine){
   let blocked=myData.blocked||[],people=[],seen={};
   allStatus.forEach(s=>{
