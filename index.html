@@ -1252,6 +1252,7 @@ auth.onAuthStateChanged(async user=>{
     doc=await ref.get();
   }
   myData=doc.data();
+  checkBanned();
   $("registerView").classList.add("hidden");
   $("loginView").classList.add("hidden");
   $("settingsBtn").classList.remove("hidden");
