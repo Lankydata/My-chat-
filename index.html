@@ -2109,7 +2109,7 @@ function checkBanned(){
   let d=document.createElement("div");
   d.id="bannedOverlay";
   d.style.cssText="position:fixed;inset:0;background:#111;color:#fff;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center";
-  d.innerHTML="<h2>🚫 Account Banned</h2><p>Your account has been banned from 9jaChat.</p><p>"+esc(myData.banReason||"Violation of community rules")+"</p><button class='btn' onclick='logout()'>Log Out</button>";
+  d.innerHTML="<h2>🚫 Account Banned</h2><p>Your account has been banned from MyChat.</p><p>"+esc(myData.banReason||"Violation of community rules")+"</p><button class='btn' onclick='logout()'>Log Out</button>";
   document.body.appendChild(d);
 }
 
