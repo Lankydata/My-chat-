@@ -2190,6 +2190,7 @@ async function loadAdminModeration(users){
   adminUsersCache=users&&users.docs?users.docs.map(d=>({id:d.id,...d.data()})):(users||[]);
   $("adminReportsBox").classList.toggle("hidden",!(adminRole==="super"||adminRole==="admin"||adminRole==="moderator"));
   $("adminUsersBox").classList.toggle("hidden",!(adminRole==="super"||adminRole==="admin"));
+  $("adminAppealsBox").classList.toggle("hidden",!(adminRole==="super"||adminRole==="admin"));
   try{
     let snap=await db.collection("reports").get();
     adminReportsCache=snap.docs.map(d=>({id:d.id,...d.data()}));
@@ -2197,6 +2198,7 @@ async function loadAdminModeration(users){
   }catch(e){adminReportsCache=[];toast("Reports load failed: "+e.message);}
   renderAdminUsers();
   renderAdminReports();
+  if(adminRole==="super"||adminRole==="admin")await loadAdminAppeals();
 }
 
 function renderAdminUsers(){
