@@ -1249,6 +1249,7 @@ async function signup(){
   try{
     let cred=await auth.createUserWithEmailAndPassword(email||authEmail(phone),pass);
     await db.collection("users").doc(cred.user.uid).set({name,phone,recoveryEmail:email,photo:"",blocked:[],contacts:[],lastSeen:Date.now(),createdAt:Date.now()});
+    await applyInvite(cred.user.uid);
         if(email){
       await db.collection("phoneLookup").doc(phone.slice(1)).set({email:email,uid:cred.user.uid});
       try{await cred.user.sendEmailVerification();}catch(e){}
