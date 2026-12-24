@@ -2117,7 +2117,32 @@ function checkBanned(){
   setupBanAppeal(d);
 }
 
-async function recalcReports(uid){
+async function setupBanAppeal(d){
+let u=firebase.auth().currentUser; if(!u)return;
+let box=document.createElement("div");
+box.style.cssText="width:min(92vw,420px);margin-top:18px;text-align:left";
+d.appendChild(box);
+let ref=db.collection("appeals").doc(u.uid);
+let snap=await ref.get().catch(()=>null);
+let a=snap&&snap.exists?snap.data():null;
+let html="";
+if(a){
+html+="<p><b>Appeal status:</b> "+a.status+"</p>";
+if(a.decision)html+="<p><b>Admin decision:</b> "+a.decision+"</p>";
+}
+if(!a||a.status==="rejected"){
+html+='<textarea id="appealText" placeholder="Explain why admin should unban you" style="width:100%;height:100px;border-radius:10px;padding:10px"></textarea><button id="appealBtn" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:10px;background:#25d366;font-weight:bold">Send Appeal</button>';
+}
+box.innerHTML=html;
+let btn=document.getElementById("appealBtn");
+if(btn)btn.onclick=async()=>{
+let msg=document.getElementById("appealText").value.trim();
+if(!msg)return alert("Write your appeal first");
+await ref.set({uid:u.uid,name:(myData&&myData.name)||"",email:u.email||"",message:msg,status:"pending",decision:"",createdAt:Date.now()});
+alert("Appeal sent. Admin will review it.");
+location.reload();
+};
+}async function recalcReports(uid){
   let snap=await db.collection("reports").where("reportedUid","==",uid).get();
   let open=snap.docs.map(x=>x.data()).filter(r=>r.status==="open");
   let unique=new Set(open.map(r=>r.reporterUid)).size;
