@@ -1568,10 +1568,10 @@ function renderMessages(){
   $("messages").scrollTop=$("messages").scrollHeight;
 }
 function searchInChat(){
-  let q=prompt("Search message for this chat (leave empty to see all):",chatFilter);
-  if(q===null)return;
-  chatFilter=q.trim().toLowerCase();
-  renderMessages();
+showInput("Search message","Type word to search...",q=>{
+chatFilter=q.trim().toLowerCase();
+renderMessages();
+},"");
 }
 function msgMenu(id){
   let m=msgCache[id];if(!m)return;
