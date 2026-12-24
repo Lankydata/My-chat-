@@ -1009,17 +1009,19 @@ function pressStart(id){
 }
 function pressEnd(){clearTimeout(pressTimer);}
 function chatMenu(id){
-  let isContact=myContacts().includes(id);
-  let choice=prompt(
-    "1 = "+(pinned.includes(id)?"Unpin 📌":"Pin to top 📌")+"\n"+
-    "2 = "+(muted.includes(id)?"Unmute 🔔":"Mute 🔕")+
-    (isContact?"\n3 = Remove contact ❌":"")
-  );
-  if(choice==="1")pinned=pinned.includes(id)?pinned.filter(x=>x!==id):[...pinned,id];
-  else if(choice==="2"){muted=muted.includes(id)?muted.filter(x=>x!==id):[...muted,id];saveExtra();}
-  else if(choice==="3"&&isContact){removeContact(id);return;}
-  else return;
-  saveLists();renderAll();
+let isContact=myContacts().includes(id);
+let opts=[
+[pinned.includes(id)?"📌 Unpin":"📌 Pin to top",()=>{
+pinned=pinned.includes(id)?pinned.filter(x=>x!==id):[...pinned,id];
+saveLists();renderAll();
+}],
+[muted.includes(id)?"🔔 Unmute":"🔇 Mute",()=>{
+muted=muted.includes(id)?muted.filter(x=>x!==id):[...muted,id];
+saveExtra();saveLists();renderAll();
+}]
+];
+if(isContact)opts.push(["❌ Remove contact",()=>removeContact(id)]);
+showMenu("Chat options",opts);
 }
 function rowAttrs(id){
   return " oncontextmenu=\"event.preventDefault();chatMenu('"+id+"')\""+
