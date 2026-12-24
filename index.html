@@ -724,7 +724,7 @@ function showSettings(){
   pushScreen("settings");
   hideAll();$("settingsView").classList.remove("hidden");
   $("backBtn").classList.remove("hidden");
-  ["saveBtn","disappearBtn","groupBtn","searchBtn","callBtn","blockBtn","susuBtn"].forEach(id=>$(id).classList.add("hidden"));
+  ["saveBtn","disappearBtn","groupBtn","searchBtn","callBtn","blockBtn"].forEach(id=>$(id).classList.add("hidden"));
   $("title").innerText="⚙️ Settings";
   $("setName").value=myData.name||"";
   $("setPhone").innerText=myData.phone+"  (give am only people wey you wan make dem chat you 🔐)";
