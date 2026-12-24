@@ -1775,9 +1775,6 @@ async function postStatusPic(input){
   let img=$("statusPreview");
   if(img){img.src=window.pendingStatusImage;img.style.display="block";}
 }
-async function myStatusMenu(){
-  let mine=allStatus.filter(s=>s.uid===me.uid);
-  if(!mine.length)return postStatus();
   async function myStatusMenu(){
 let mine=allStatus.filter(s=>s.uid===me.uid);
 if(!mine.length){postStatus();return}
