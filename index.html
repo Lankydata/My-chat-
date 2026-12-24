@@ -2281,11 +2281,11 @@ async function dismissReport(id,uid){
 
 async function banUser(uid){
   if(uid===me.uid){toast("You cannot ban yourself");return;}
-  let reason=prompt("Ban reason:","Violation of community rules");
-  if(reason===null)return;
-  await db.collection("users").doc(uid).update({banned:true,banReason:reason||"Violation of community rules",bannedBy:me.uid,bannedAt:firebase.firestore.FieldValue.serverTimestamp()});
-  toast("🚫 User banned");
-  showAdmin();
+  showInput("Ban reason","Violation of community rules",async reason=>{
+await db.collection("users").doc(uid).update({banned:true,banReason:reason||"Violation of community rules",bannedBy:me.uid,bannedAt:firebase.firestore.FieldValue.serverTimestamp()});
+toast("🚫 User banned");
+showAdmin();
+},"Violation of community rules");
 }
 
 async function unbanUser(uid){
