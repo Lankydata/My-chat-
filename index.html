@@ -1827,10 +1827,11 @@ window.statusTimer=setTimeout(nextStatus,5000);
       viewers:firebase.firestore.FieldValue.arrayUnion(me.uid)
     }).catch(()=>{});
   }
-    $("statusView").innerHTML="<h3 style='color:#fff'>"+esc(s.name)+"</h3>"+
+        $("statusView").innerHTML="<h3 style='color:#fff'>"+esc(s.name)+"</h3>"+
     (s.image?"<img src='"+s.image+"' style='max-height:68vh'>":"")+(s.text?"<h2 style='color:#fff;margin:14px 0 4px'>"+esc(s.text)+"</h2>":"")+
     (s.edited?"<p><small>(edited)</small></p>":"")+
     (isMine?"<p>👁️ "+((s.viewers||[]).length)+" view(s)</p>":"")+
+    (!isMine?"<div onclick='event.stopPropagation()' style='position:fixed;left:12px;right:12px;bottom:18px;z-index:20;display:flex;gap:8px'><input id='statusReplyInput' placeholder='Reply to status...' onfocus='clearTimeout(window.statusTimer)' onkeydown=\"if(event.key==='Enter')sendStatusReply()\" style='flex:1;padding:12px;border-radius:24px;border:none'><button onclick='event.stopPropagation();sendStatusReply()' style='border-radius:24px;padding:0 18px'>Send</button></div>":"")+
     "<div onclick='event.stopPropagation();prevStatus()' style='position:fixed;left:0;top:0;width:35%;height:100%'></div>"+
 "<div onclick='event.stopPropagation();nextStatus()' style='position:fixed;right:0;top:0;width:35%;height:100%'></div>"+"<p><small>Tap anywhere to close</small></p>";
   $("statusView").classList.remove("hidden");
