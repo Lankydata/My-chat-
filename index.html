@@ -1807,7 +1807,7 @@ function moveStatus(step){
   let cur=allStatus.find(s=>s.id===window.currentStatusId);
   if(!cur)return;
   let people=statusPeople(cur.uid===me.uid);
-  let i=people.findIndex(s=>s.uid===cur.uid),n=people[i+step];
+  let i=people.findIndex(s=>s.id===cur.id),n=people[i+step];
   if(!n){clearTimeout(window.statusTimer);$("statusView").classList.add("hidden");return;}
   viewStatus(n.id,n.uid===me.uid);
 }
