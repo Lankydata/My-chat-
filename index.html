@@ -2096,4 +2096,117 @@ async function adminBroadcastAll(){
   await auditAdmin("broadcast_all",ids.length+" people: "+text);
   A("adminBroadcastText").value="";
   alert("Broadcast sent give "+ids.length+" person 📢✅");
-         }</script></body></html>
+         }let adminUsersCache=[],adminReportsCache=[];
+
+function checkBanned(){
+  let old=$("bannedOverlay");
+  if(!myData||!myData.banned){if(old)old.remove();return;}
+  if(old)return;
+  let d=document.createElement("div");
+  d.id="bannedOverlay";
+  d.style.cssText="position:fixed;inset:0;background:#111;color:#fff;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center";
+  d.innerHTML="<h2>🚫 Account Banned</h2><p>Your account has been banned from 9jaChat.</p><p>"+esc(myData.banReason||"Violation of community rules")+"</p><button class='btn' onclick='logout()'>Log Out</button>";
+  document.body.appendChild(d);
+}
+
+async function recalcReports(uid){
+  let snap=await db.collection("reports").where("reportedUid","==",uid).get();
+  let open=snap.docs.map(x=>x.data()).filter(r=>r.status==="open");
+  let unique=new Set(open.map(r=>r.reporterUid)).size;
+  let update={reportCount:open.length,uniqueReporters:unique};
+  if(unique>=20){
+    let adm=await db.collection("admins").doc(uid).get();
+    if(!adm.exists){update.banned=true;update.banReason="Automatically banned after reports from 20 different users";update.bannedAt=firebase.firestore.FieldValue.serverTimestamp();}
+  }
+  await db.collection("users").doc(uid).update(update);
+  return{total:open.length,unique:unique};
+}
+
+async function reportCurrent(){
+  if(!currentChat||currentChat==="support")return;
+  let reasons=["Spam","Harassment / Bullying","Scam / Fraud","Sexual content","Hate speech","Fake account","Other"];
+  let choice=prompt("Report "+(currentName||"this user")+"\n\n"+reasons.map((r,i)=>(i+1)+". "+r).join("\n")+"\n\nType number:");
+  if(!choice)return;
+  let reason=reasons[parseInt(choice)-1];
+  if(!reason){toast("Invalid choice");return;}
+  let details=prompt("Add details (optional):")||"";
+  try{
+    await db.collection("reports").add({
+      reporterUid:me.uid,
+      reporterName:myData.name||"User",
+      reportedUid:currentChat,
+      reportedName:currentName||"User",
+      reason:reason,
+      details:details,
+      status:"open",
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    await recalcReports(currentChat);
+    toast("✅ Report sent. Thank you.");
+  }catch(e){toast("Report failed: "+e.message);}
+}
+
+function reportStats(uid){
+  let open=adminReportsCache.filter(r=>r.reportedUid===uid&&r.status==="open");
+  return{total:open.length,unique:new Set(open.map(r=>r.reporterUid)).size};
+}
+
+async function loadAdminModeration(users){
+  adminUsersCache=users;
+  $("adminReportsBox").classList.toggle("hidden",!(adminRole==="super"||adminRole==="admin"||adminRole==="moderator"));
+  $("adminUsersBox").classList.toggle("hidden",!(adminRole==="super"||adminRole==="admin"));
+  try{
+    let snap=await db.collection("reports").get();
+    adminReportsCache=snap.docs.map(d=>({id:d.id,...d.data()}));
+    adminReportsCache.sort((a,b)=>((b.createdAt&&b.createdAt.toMillis)?b.createdAt.toMillis():0)-((a.createdAt&&a.createdAt.toMillis)?a.createdAt.toMillis():0));
+  }catch(e){adminReportsCache=[];toast("Reports load failed: "+e.message);}
+  renderAdminUsers();
+  renderAdminReports();
+}
+
+function renderAdminUsers(){
+  let box=$("adminUsersList");if(!box)return;
+  let q=($("adminUserSearch").value||"").toLowerCase();
+  let list=adminUsersCache.filter(u=>u.id!==me.uid&&((u.name||"").toLowerCase().includes(q)||(u.email||"").toLowerCase().includes(q)));
+  list.sort((a,b)=>reportStats(b.id).unique-reportStats(a.id).unique);
+  box.innerHTML=list.length?list.map(u=>{
+    let s=reportStats(u.id);
+    return "<div class='adminItem'><b>"+esc(u.name||"User")+"</b> "+(u.banned?"🚫 BANNED":"")+"<br><small>"+esc(u.email||"")+"<br>Reports: "+s.total+" total • "+s.unique+" unique / 20</small><br>"+
+    (u.banned?"<button class='btn small' onclick=\"unbanUser('"+u.id+"')\">✅ Unban</button>":"<button class='btn small danger' onclick=\"banUser('"+u.id+"')\">🚫 Ban User</button>")+"</div>";
+  }).join(""):"<p>No users found.</p>";
+}
+
+function renderAdminReports(){
+  let box=$("adminReportsList");if(!box)return;
+  let open=adminReportsCache.filter(r=>r.status==="open");
+  box.innerHTML=open.length?open.map(r=>{
+    let s=reportStats(r.reportedUid);
+    return "<div class='adminItem'><b>"+esc(r.reportedName||"User")+"</b> — "+esc(r.reason||"Report")+"<br><small>By "+esc(r.reporterName||"User")+"<br>"+esc(r.details||"No details")+"<br>Total: "+s.total+" • Unique: "+s.unique+" / 20</small><br><button class='btn small' onclick=\"dismissReport('"+r.id+"','"+r.reportedUid+"')\">Dismiss</button> <button class='btn small danger' onclick=\"banUser('"+r.reportedUid+"')\">🚫 Ban</button></div>";
+  }).join(""):"<p>No open reports 🎉</p>";
+}
+
+async function dismissReport(id,uid){
+  await db.collection("reports").doc(id).update({status:"dismissed"});
+  await recalcReports(uid);
+  toast("Report dismissed");
+  showAdmin();
+}
+
+async function banUser(uid){
+  if(uid===me.uid){toast("You cannot ban yourself");return;}
+  let reason=prompt("Ban reason:","Violation of community rules");
+  if(reason===null)return;
+  await db.collection("users").doc(uid).update({banned:true,banReason:reason||"Violation of community rules",bannedBy:me.uid,bannedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  toast("🚫 User banned");
+  showAdmin();
+}
+
+async function unbanUser(uid){
+  let snap=await db.collection("reports").where("reportedUid","==",uid).get();
+  let batch=db.batch();
+  snap.docs.forEach(d=>{if(d.data().status==="open")batch.update(d.ref,{status:"resolved"});});
+  await batch.commit();
+  await db.collection("users").doc(uid).update({banned:false,banReason:"",reportCount:0,uniqueReporters:0});
+  toast("✅ User unbanned");
+  showAdmin();
+}</script></body></html>
