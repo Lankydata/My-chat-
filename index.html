@@ -1267,6 +1267,7 @@ auth.onAuthStateChanged(async user=>{
     allUsers=snap.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>u.uid!==me.uid);
     let mine=snap.docs.find(d=>d.id===me.uid);
     if(mine)myData=mine.data();
+    checkBanned();
         updateWelcome();
         checkFriendJoined();
     renderAll();
