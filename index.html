@@ -1467,7 +1467,6 @@ function openChat(uid){
   $("blockBtn").classList.toggle("hidden",support);
   $("callBtn").classList.toggle("hidden",support);
   $("groupBtn").classList.add("hidden");
-  $("susuBtn").classList.add("hidden");
   $("saveBtn").classList.toggle("hidden",support||myContacts().includes(uid));
   openMessages(support?"MyChat Support 🔵":u.name+" • "+lastSeenText(u));
 }
@@ -1480,7 +1479,6 @@ function openGroup(id){
   $("callBtn").classList.add("hidden");
   $("saveBtn").classList.add("hidden");
   $("groupBtn").classList.remove("hidden");
-  $("susuBtn").classList.remove("hidden");
   openMessages(current.title);
 }
 function openMessages(title){
