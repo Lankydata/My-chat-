@@ -1813,7 +1813,19 @@ function moveStatus(step){
 }
 function nextStatus(){moveStatus(1);}
 function prevStatus(){moveStatus(-1);}
-function openPersonStatus(uid){
+function sendStatusReply(){
+  let inp=$("statusReplyInput");
+  if(!inp)return;
+  let text=inp.value.trim();
+  if(!text)return;
+  let s=window.currentStatusList[window.currentStatusIndex];
+  if(!s||s.uid===me.uid)return;
+  clearTimeout(window.statusTimer);
+  replyTo={name:s.name||"Status",text:"📸 Status: "+(s.text||"Photo")};
+  openChat(s.uid);
+  if(!current||current.type!=="dm"||current.other!==s.uid){replyTo=null;return;}
+  deliver({text},text);
+  }function openPersonStatus(uid){
   let q=statusPeople(uid===me.uid).filter(s=>s.uid===uid);
   if(q.length)viewStatus(q[0].id,uid===me.uid);
                          }function viewStatus(id,isMine){
