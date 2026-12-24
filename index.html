@@ -1771,7 +1771,7 @@ async function myStatusMenu(){
     });
     alert("Viewed by "+viewers.length+" person:\n\n"+names.join("\n"));
   }else if(choice==="2"){
-    viewStatus(latest.id,true);
+    openPersonStatus(me.uid);
   }else if(choice==="3"){
     let text=prompt("Edit your status text:",latest.text||"");
     if(text!==null){
