@@ -1044,7 +1044,7 @@ async function saveCurrentContact(){
 
 async function shareApp(){
   let link=location.origin+location.pathname+"?ref="+me.uid;
-  let data={title:"MyChat",text:"Join me for MyChat 💬 Click this link, register, and we go automatically become contacts: "+link,url:link};
+  let data={title:"MyChat",text:"Join me for MyChat 💬 Click this link, register, and let's start chatting: "+link};
   if(navigator.share)await navigator.share(data).catch(()=>{});
   else{await navigator.clipboard.writeText(link);alert("Invite link don copy ✅");}
 }
