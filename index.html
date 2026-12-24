@@ -1043,9 +1043,10 @@ async function saveCurrentContact(){
 }
 
 async function shareApp(){
-  let data={title:"MyChat",text:"Join me for MyChat 💬 My number na "+(myData?myData.phone:"")+". Buy cheap data here: "+DATA_STORE_LINK,url:location.href};
+  let link=location.origin+location.pathname+"?ref="+me.uid;
+  let data={title:"MyChat",text:"Join me for MyChat 💬 Click this link, register, and we go automatically become contacts: "+link,url:link};
   if(navigator.share)await navigator.share(data).catch(()=>{});
-  else{await navigator.clipboard.writeText(location.href);alert("Link don copy ✅");}
+  else{await navigator.clipboard.writeText(link);alert("Invite link don copy ✅");}
 }
 function saveLists(){localStorage.setItem("PINNED",JSON.stringify(pinned));}
 function saveExtra(){
