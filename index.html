@@ -433,6 +433,44 @@ if(Notification.permission==="granted")new Notification(n.title||"MyChat",{body:
 const DATA_STORE_LINK="https://ln.run/databundle";
 function openDataStore(){window.open(DATA_STORE_LINK,"_blank");}
   const ADMIN_UID="o8oDpzLyDNRKm8iUEt0jRwXNxOr1";
+  const urlRef=new URLSearchParams(location.search).get("ref");
+if(urlRef)localStorage.setItem("MYCHAT_REF",urlRef);
+
+async function applyInvite(newUid){
+  let ref=localStorage.getItem("MYCHAT_REF");
+  if(!ref||ref===newUid)return;
+  try{
+    let invDoc=await db.collection("users").doc(ref).get();
+    if(!invDoc.exists){localStorage.removeItem("MYCHAT_REF");return;}
+    let inv=invDoc.data();
+    await db.collection("users").doc(newUid).update({
+      contacts:firebase.firestore.FieldValue.arrayUnion(ref),
+      invitedBy:ref,
+      invitedByName:inv.name||"",
+      invitedAt:Date.now()
+    });
+    await db.collection("users").doc(ref).update({
+      contacts:firebase.firestore.FieldValue.arrayUnion(newUid)
+    }).catch(()=>{});
+    let chatId=[ref,newUid].sort().join("_");
+    let chatRef=db.collection("chats").doc(chatId);
+    await chatRef.set({
+      participants:[ref,newUid],
+      lastText:"Welcome to MyChat",
+      lastAt:Date.now(),
+      unread:{[newUid]:1,[ref]:0}
+    },{merge:true});
+    await chatRef.collection("messages").add({
+      sender:ref,
+      senderName:inv.name||"",
+      createdAt:Date.now(),
+      read:false,
+      text:"Welcome to MyChat",
+      image:""
+    });
+    localStorage.removeItem("MYCHAT_REF");
+  }catch(e){console.log("Invite error",e);}
+}
 function openSupport(){if(me.uid===ADMIN_UID)return alert("Na you be MyChat Support 🔵");openChat(ADMIN_UID);}
 
 let me=null,myData=null,allUsers=[],allGroups=[],allStatus=[],chatMeta={},msgCache={},currentMsgs=[];
