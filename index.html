@@ -132,6 +132,7 @@ body.dark .notifCard p{color:#8696a0}
   <button id="reportBtn" class="hidden" onclick="reportCurrent()">⚠️</button>
 <button onclick="shareApp()" style="width:auto;padding:8px 12px;border-radius:20px;background:#fff;color:#075e54;font-size:13px;font-weight:700">👥 Invite Friends</button>
 <button id="settingsBtn" class="hidden" onclick="showSettings()">⚙️</button>
+  <button id="menuBtn" onclick="let m=document.getElementById('chatMenu');[...m.parentElement.querySelectorAll(':scope>button')].forEach(b=>{if(!['searchBtn','callBtn','menuBtn'].includes(b.id))m.appendChild(b)});m.classList.toggle('hidden')">⋮</button><div id="chatMenu" class="hidden"></div>
 </div>
 </div>
 
