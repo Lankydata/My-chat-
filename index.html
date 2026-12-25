@@ -187,6 +187,7 @@ body.dark .notifCard p{color:#8696a0}
 <h2>👑 Admin Panel</h2>
 <p id="adminRoleText"></p>
 <div id="adminStats"></div>
+  <div id="sysMonBox" class="adminItem"><h3>📊 System & Firebase Monitor (Live)</h3><div id="sysMonStats">Loading...</div><button class="btn" onclick="copySysReport()">📋 Copy Report</button><button class="btn alt" onclick="resetSysMon()">↺ Reset Counters</button><p><small>Live only. No Firestore write. Reads na estimate from snapshot changes.</small></p></div>
 <div id="superAdminBox" class="hidden">
 <h3>➕ Add Admin</h3>
 <select id="newAdminUser"></select>
