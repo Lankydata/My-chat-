@@ -1586,10 +1586,17 @@ function openMessages(title){
     }
     currentMsgs=snap.docs.map(d=>({id:d.id,...d.data()}))
       .reverse().filter(m=>!disappearingOn||Date.now()-m.createdAt<=86400000);
-    snap.docs.forEach(d=>{
-      let m=d.data();
-      if(m.sender!==me.uid&&!m.read)d.ref.update({read:true}).catch(()=>{});
-    });
+    let batch=db.batch(),readCount=0;
+snap.docs.forEach(d=>{
+  let m=d.data();
+  if(m.sender!==me.uid&&!m.read){batch.update(d.ref,{read:true});readCount++;}
+});
+if(readCount){
+  SysMon.writes+=readCount;
+  SysMon.readReceipts+=readCount;
+  renderSysMon();
+  batch.commit().catch(()=>{});
+}
     renderMessages();
   });
 }
