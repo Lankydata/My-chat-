@@ -1317,7 +1317,7 @@ async function forgotPassword(){
   try{
     let email=id.toLowerCase();
     if(!id.includes("@")){
-      if(!validPhone(id))return alert("Enter correct phone e.g. 0245800000");
+      if(!validPhone(id))return alert("Enter correct phone e.g. +233245800000");
       let phone=normalizePhone(id);
       let doc=await db.collection("phoneLookup").doc(phone.slice(1)).get();
       if(!doc.exists||!doc.data().email)return alert("No recovery email for this number yet. Login and add am for Settings, or enter your recovery email here.");
@@ -1426,10 +1426,7 @@ function lastSeenText(u){
   return "last seen "+d.toLocaleDateString()+" "+time;
 }
 function badge(n){return n?"<div class='badge'>"+n+"</div>":"";}
-function avatarHTML(u){
-  let inner=u.photo?"<img src='"+u.photo+"'>":esc((u.name||"?")[0].toUpperCase());
-  return "<div class='avatar'>"+inner+"<span class='dot "+(isOnline(u)?"on":"")+"'></span></div>";
-}
+function avatarHTML(u,clickable){let inner=u.photo?"<img src='"+u.photo+"'>":esc((u.name||"?")[0].toUpperCase());let click=clickable&&u.photo?" onclick='event.stopPropagation();viewFullImage(\""+u.photo+"\")' style='cursor:pointer'":"";return "<div class='avatar'"+click+">"+inner+"<span class='dot "+(isOnline(u)?"on":"")+"'></span></div>";}
 function sortPinned(arr,idFn){return arr.slice().sort((a,b)=>(pinned.includes(idFn(b))-pinned.includes(idFn(a)))||(((b.lastAt||(chatMeta[idFn(b)]||{}).lastAt)||0)-((a.lastAt||(chatMeta[idFn(a)]||{}).lastAt)||0)));}
 function renderAll(){
   if(!me||!myData)return;
