@@ -1292,7 +1292,7 @@ auth.onAuthStateChanged(async user=>{
   setTimeout(maybeShowNotifPrompt,900);
   setTimeout(()=>{notifFirstLoad=false;},4000);
   updateNotifBtn();
-  const beat=()=>ref.update({lastSeen:Date.now()}).catch(()=>{});
+  const beat=()=>{if(document.visibilityState==="visible")ref.update({lastSeen:Date.now()}).catch(()=>{})};
   beat();setInterval(beat,60000);
 
   db.collection("users").onSnapshot(snap=>{
