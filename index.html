@@ -1575,7 +1575,7 @@ function openMessages(title){
     if(!doc.exists||!current)return;
     disappearingOn=!!doc.data().disappearing;
     let typing=doc.data().typing||{};
-    let someone=Object.entries(typing).some(([uid,t])=>uid!==me.uid&&Date.now()-t<3500);
+    let someone=Object.entries(typing).some(([uid,t])=>uid!==me.uid&&Date.now()-t<4500);
     $("title").innerText=someone?current.title+" • typing...":title+(disappearingOn?" ⏳":"");
   });
   unsubMsgs=parentRef().collection("messages").orderBy("createdAt","desc").limit(100).onSnapshot(snap=>{
