@@ -1737,7 +1737,7 @@ async function deliver(data,preview){
       let unread={};
       (g.members||[]).forEach(uid=>{if(uid!==me.uid)unread[uid]=firebase.firestore.FieldValue.increment(1);});
       unread[me.uid]=0;
-      await parent.set({lastText:preview,lastTime:firebase.firestore.FieldValue.serverTimestamp(),lastSender:me.uid,unread},{merge:true});
+      await parent.set({lastText:preview,lastAt:Date.now(),lastSender:me.uid,unread},{merge:true});
     }
   }catch(e){console.log(e);}
 }
