@@ -1725,7 +1725,6 @@ function typing(){
   parentRef().set({["typing."+me.uid]:Date.now()},{merge:true}).catch(()=>{});
 }
 async function deliver(data,preview){
-async function deliver(data,preview){
   if(!current)return;
   let parent=parentRef();
   try{
