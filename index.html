@@ -1719,7 +1719,7 @@ function cancelReply(){replyTo=null;$("replyBar").classList.add("hidden");}
 function typing(){
   if(!current||Date.now()-lastTyping<3000)return;
   lastTyping=Date.now();
-  parentRef().set({["typing."+me.uid]:Date.now()},{merge:true}).catch(()=>{});
+    parentRef().set({typing:{[me.uid]:Date.now()}},{merge:true}).catch(()=>{});
 }
 async function deliver(data,preview){
   if(!current)return;
