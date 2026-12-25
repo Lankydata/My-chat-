@@ -1519,14 +1519,14 @@ function openMessages(title){
     let someone=Object.entries(typing).some(([uid,t])=>uid!==me.uid&&Date.now()-t<3500);
     $("title").innerText=someone?current.title+" • typing...":title+(disappearingOn?" ⏳":"");
   });
-  unsubMsgs=parentRef().collection("messages").orderBy("createdAt").onSnapshot(snap=>{
+  unsubMsgs=parentRef().collection("messages").orderBy("createdAt","desc").limit(100).onSnapshot(snap=>{
     if(disappearingOn){
       snap.docs.forEach(d=>{
         if(Date.now()-d.data().createdAt>86400000)d.ref.delete().catch(()=>{});
       });
     }
     currentMsgs=snap.docs.map(d=>({id:d.id,...d.data()}))
-      .filter(m=>!disappearingOn||Date.now()-m.createdAt<=86400000);
+      .reverse().filter(m=>!disappearingOn||Date.now()-m.createdAt<=86400000);
     snap.docs.forEach(d=>{
       let m=d.data();
       if(m.sender!==me.uid&&!m.read)d.ref.update({read:true}).catch(()=>{});
