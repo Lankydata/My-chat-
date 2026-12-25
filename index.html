@@ -1352,7 +1352,7 @@ auth.onAuthStateChanged(async user=>{
   setTimeout(()=>{notifFirstLoad=false;},4000);
   updateNotifBtn();
   const beat=()=>{if(document.visibilityState==="visible")ref.update({lastSeen:Date.now()}).catch(()=>{})};
-  beat();setInterval(beat,60000);
+  beat();setInterval(beat,120000);
 
   db.collection("users").onSnapshot(snap=>{
     allUsers=snap.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>u.uid!==me.uid);
