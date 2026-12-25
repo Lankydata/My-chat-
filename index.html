@@ -1725,18 +1725,23 @@ function typing(){
   parentRef().set({["typing."+me.uid]:Date.now()},{merge:true}).catch(()=>{});
 }
 async function deliver(data,preview){
+async function deliver(data,preview){
   if(!current)return;
   let parent=parentRef();
-  if(current.type==="dm"){
-  await parent.set({participants:[me.uid,current.other],lastText:preview,lastTime:firebase.firestore.FieldValue.serverTimestamp(),lastSender:me.uid,unread:{[current.other]:firebase.firestore.FieldValue.increment(1),[me.uid]:0}},{merge:true});
-}else{
-  let g=allGroups.find(x=>x.id===current.id)||{};
-  let unread={};
-  (g.members||[]).forEach(uid=>{if(uid!==me.uid)unread[uid]=firebase.firestore.FieldValue.increment(1);});
-  unread[me.uid]=0;
-  await parent.set({lastText:preview,lastTime:firebase.firestore.FieldValue.serverTimestamp(),lastSender:me.uid,unread},{merge:true});
+  try{
+    await parent.collection("messages").add({sender:me.uid,senderName:myData.name,createdAt:Date.now(),read:false,replyTo:replyTo||null,...data});
+    replyTo=null;$("replyBar").classList.add("hidden");
+    if(current.type==="dm"){
+      await parent.set({participants:[me.uid,current.other],lastText:preview,lastTime:firebase.firestore.FieldValue.serverTimestamp(),lastSender:me.uid,unread:{[current.other]:firebase.firestore.FieldValue.increment(1),[me.uid]:0}},{merge:true});
+    }else{
+      let g=allGroups.find(x=>x.id===current.id)||{};
+      let unread={};
+      (g.members||[]).forEach(uid=>{if(uid!==me.uid)unread[uid]=firebase.firestore.FieldValue.increment(1);});
+      unread[me.uid]=0;
+      await parent.set({lastText:preview,lastTime:firebase.firestore.FieldValue.serverTimestamp(),lastSender:me.uid,unread},{merge:true});
+    }
+  }catch(e){console.log(e);}
 }
-  }catch(e){}}
 async function sendMsg(){
   let text=$("msgInput").value.trim();
   if(!text)return;
