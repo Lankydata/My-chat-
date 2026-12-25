@@ -1337,7 +1337,7 @@ if(!$("findFriendsView").classList.contains("hidden"))renderFindFriends();
     });
     renderAll();updateTitle();
   });
-  db.collection("status").orderBy("createdAt","desc").limit(50).onSnapshot(snap=>{
+  db.collection("status").where("createdAt",">",Date.now()-86400000).orderBy("createdAt","desc").limit(50).onSnapshot(snap=>{
     allStatus=snap.docs.map(d=>({id:d.id,...d.data()})).filter(s=>Date.now()-s.createdAt<86400000);
     renderAll();
   });
