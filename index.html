@@ -1728,21 +1728,15 @@ async function deliver(data,preview){
   if(!current)return;
   let parent=parentRef();
   if(current.type==="dm"){
-    let other=allUsers.find(u=>u.uid===current.other);
-    if(other&&(other.blocked||[]).includes(me.uid))return alert("You no fit chat this person.");
-    let snap=await parent.get(),unread=(snap.exists&&snap.data().unread)||{};
-    unread[current.other]=(unread[current.other]||0)+1;unread[me.uid]=0;
-    await parent.set({participants:[me.uid,current.other],lastText:preview,lastAt:Date.now(),unread},{merge:true});
-  }else{
-    let snap=await parent.get(),g=snap.data(),unread=g.unread||{};
-    g.members.forEach(m=>{if(m!==me.uid)unread[m]=(unread[m]||0)+1;});
-    unread[me.uid]=0;
-    await parent.update({lastText:preview,lastAt:Date.now(),unread});
-  }
-  let msg={sender:me.uid,senderName:myData.name,createdAt:Date.now(),read:false,...data};
-  if(replyTo){msg.replyTo=replyTo;cancelReply();}
-  await parent.collection("messages").add(msg);
+  await parent.set({participants:[me.uid,current.other],lastText:preview,lastTime:firebase.firestore.FieldValue.serverTimestamp(),lastSender:me.uid,unread:{[current.other]:firebase.firestore.FieldValue.increment(1),[me.uid]:0}},{merge:true});
+}else{
+  let g=allGroups.find(x=>x.id===current.id)||{};
+  let unread={};
+  (g.members||[]).forEach(uid=>{if(uid!==me.uid)unread[uid]=firebase.firestore.FieldValue.increment(1);});
+  unread[me.uid]=0;
+  await parent.set({lastText:preview,lastTime:firebase.firestore.FieldValue.serverTimestamp(),lastSender:me.uid,unread},{merge:true});
 }
+  }catch(e){}}
 async function sendMsg(){
   let text=$("msgInput").value.trim();
   if(!text)return;
