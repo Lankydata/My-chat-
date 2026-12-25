@@ -1414,7 +1414,7 @@ if(!$("findFriendsView").classList.contains("hidden"))renderFindFriends();
   });
 });
 
-function isOnline(u){return u.lastSeen&&Date.now()-u.lastSeen<40000;}
+function isOnline(u){return u.lastSeen&&Date.now()-u.lastSeen<150000;}
 function lastSeenText(u){
   if(isOnline(u))return "online";
   if(!u.lastSeen)return u.phone;
