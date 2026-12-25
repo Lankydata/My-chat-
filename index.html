@@ -411,6 +411,64 @@ firebase.initializeApp({
   appId: "1:746446900219:web:3223cea3ef979ecf5e995e"
 });
 const auth=firebase.auth(), db=firebase.firestore();
+  /* ===== SYSTEM MONITOR (live only, no Firestore writes) ===== */
+const SysMon={start:Date.now(),reads:0,writes:0,listeners:0,listenerPeak:0,snapshots:0,heartbeat:0,typing:0,messages:0,readReceipts:0,errors:0,lastError:""};
+function sysInc(k,n){SysMon[k]+=(n||1);renderSysMon();}
+function sysErr(e){SysMon.errors++;SysMon.lastError=(e&&e.message)||String(e||"Unknown error");renderSysMon();}
+function sysTrackPromise(p){if(p&&p.catch)p.catch(sysErr);return p;}
+function sysClassifyWrite(path,data){
+  if(data&&Object.prototype.hasOwnProperty.call(data,"lastSeen")&&/^users\/[^/]+$/.test(path||""))SysMon.heartbeat++;
+  if(data&&Object.keys(data).some(k=>k.indexOf("typing.")===0))SysMon.typing++;
+  if(data&&data.read===true&&/\/messages\//.test(path||""))SysMon.readReceipts++;
+}
+try{
+  const Q=firebase.firestore.Query.prototype,D=firebase.firestore.DocumentReference.prototype,C=firebase.firestore.CollectionReference.prototype;
+  const origOnSnapshot=Q.onSnapshot,origQueryGet=Q.get,origDocGet=D.get;
+  Q.onSnapshot=function(){
+    const args=[].slice.call(arguments),cb=args[0];
+    if(typeof cb==="function")args[0]=function(snap){
+      SysMon.snapshots++;
+      try{SysMon.reads+=snap.docChanges?snap.docChanges().length:(snap.exists?1:0);}catch(e){}
+      renderSysMon();return cb.apply(this,arguments);
+    };
+    let errIndex=(typeof args[1]==="function")?1:((typeof args[2]==="function")?2:-1);
+    if(errIndex>=0){const oe=args[errIndex];args[errIndex]=function(e){sysErr(e);return oe.apply(this,arguments);};}
+    const unsub=origOnSnapshot.apply(this,args);
+    SysMon.listeners++;SysMon.listenerPeak=Math.max(SysMon.listenerPeak,SysMon.listeners);renderSysMon();
+    let done=false;
+    return function(){if(!done){done=true;SysMon.listeners=Math.max(0,SysMon.listeners-1);renderSysMon();}return unsub.apply(this,arguments);};
+  };
+  Q.get=function(){const p=origQueryGet.apply(this,arguments);if(p&&p.then)p.then(snap=>{SysMon.reads+=snap.size||0;renderSysMon();},sysErr);return p;};
+  D.get=function(){const p=origDocGet.apply(this,arguments);if(p&&p.then)p.then(snap=>{if(snap.exists)SysMon.reads++;renderSysMon();},sysErr);return p;};
+  ["set","update"].forEach(m=>{const orig=D[m];D[m]=function(data){SysMon.writes++;sysClassifyWrite(this.path,data);renderSysMon();return sysTrackPromise(orig.apply(this,arguments));};});
+  const origDelete=D.delete;D.delete=function(){SysMon.writes++;renderSysMon();return sysTrackPromise(origDelete.apply(this,arguments));};
+  const origAdd=C.add;C.add=function(){SysMon.writes++;if(/(^|\/)messages$/.test(this.path||""))SysMon.messages++;renderSysMon();return sysTrackPromise(origAdd.apply(this,arguments));};
+}catch(e){console.log("SysMon init error",e);}
+function sysDuration(){let s=Math.floor((Date.now()-SysMon.start)/1000);return Math.floor(s/3600)+"h "+Math.floor(s%3600/60)+"m "+(s%60)+"s";}
+function sysWarnings(){let w=[];if(SysMon.listeners>12)w.push("Listeners high: "+SysMon.listeners);if(SysMon.errors>0)w.push(SysMon.errors+" error(s)");if(SysMon.readReceipts>30)w.push("Read receipt writes high: "+SysMon.readReceipts);return w.length?w.join("; "):"none";}
+function sysReport(){
+  return ["=== MYCHAT SYSTEM REPORT ===","Date: "+new Date().toLocaleString(),"Session: "+sysDuration(),"Device: "+navigator.userAgent,
+  "Listeners active: "+SysMon.listeners+" (peak "+SysMon.listenerPeak+")","Snapshots received: "+SysMon.snapshots,
+  "Reads estimate: "+SysMon.reads,"Writes: "+SysMon.writes,"Heartbeat writes: "+SysMon.heartbeat,
+  "Typing writes: "+SysMon.typing,"Messages sent: "+SysMon.messages,"Read receipt writes: "+SysMon.readReceipts,
+  "Errors: "+SysMon.errors+(SysMon.lastError?" ("+SysMon.lastError+")":""),"Warnings: "+sysWarnings()].join("\n");
+}
+function renderSysMon(){
+  const el=document.getElementById("sysMonStats");if(!el)return;
+  const view=document.getElementById("adminView");if(view&&view.classList.contains("hidden"))return;
+  el.innerHTML="<p>Session: <b>"+sysDuration()+"</b><br>Listeners: <b>"+SysMon.listeners+"</b> (peak "+SysMon.listenerPeak+")<br>Snapshots: <b>"+SysMon.snapshots+"</b><br>Reads estimate: <b>"+SysMon.reads+"</b><br>Writes: <b>"+SysMon.writes+"</b><br>Heartbeat: <b>"+SysMon.heartbeat+"</b> • Typing: <b>"+SysMon.typing+"</b><br>Messages sent: <b>"+SysMon.messages+"</b> • Read receipts: <b>"+SysMon.readReceipts+"</b><br>Errors: <b>"+SysMon.errors+"</b><br>Warnings: <b>"+sysWarnings()+"</b></p>";
+}
+async function copySysReport(){
+  const text=sysReport();
+  try{await navigator.clipboard.writeText(text);alert("Report copied ✅ Paste am give Meta AI.");}
+  catch(e){prompt("Copy report:",text);}
+}
+function resetSysMon(){
+  Object.assign(SysMon,{start:Date.now(),reads:0,writes:0,snapshots:0,heartbeat:0,typing:0,messages:0,readReceipts:0,errors:0,lastError:"",listenerPeak:SysMon.listeners});
+  renderSysMon();alert("Counters reset ✅");
+}
+setInterval(renderSysMon,1000);
+/* ===== END SYSTEM MONITOR ===== */
   try{
 const messaging=firebase.messaging();
 async function registerPush(){
