@@ -1635,7 +1635,7 @@ function renderMessages(){
         : "";
       body=capsuleTag+
            (m.image?"<img src='"+m.image+"' onclick='event.stopPropagation();viewFullImage(this.src)'>":"")+
-           (m.audio?"<audio controls src='"+m.audio+"' onclick='event.stopPropagation()'></audio>":"")+
+           (m.audio?"<audio controls preload='metadata' src='"+m.audio+"' onclick='event.stopPropagation()'></audio>":"")+
            esc(m.text||"")+(m.edited?" <i><small>(edited)</small></i>":"");
     }
     let reacts=m.reactions?Object.values(m.reactions).join(" "):"";
