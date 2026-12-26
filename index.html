@@ -1585,7 +1585,9 @@ function openMessages(title){
     }
     currentMsgs=snap.docs.map(d=>({id:d.id,...d.data()}))
       .reverse().filter(m=>!disappearingOn||Date.now()-m.createdAt<=86400000);
-    let batch=db.batch(),readCount=0;
+    let viewing=document.visibilityState==="visible"&&!$("chatView").classList.contains("hidden");
+if(viewing){
+let batch=db.batch(),readCount=0;
 snap.docs.forEach(d=>{
   let m=d.data();
   if(m.sender!==me.uid&&!m.read){batch.update(d.ref,{read:true});readCount++;}
@@ -1595,9 +1597,9 @@ if(readCount){
   SysMon.readReceipts+=readCount;
   renderSysMon();
   batch.commit().catch(()=>{});
-  parentRef().update({["unread."+me.uid]:0}).catch(()=>{});
 }
-    else parentRef().update({["unread."+me.uid]:0}).catch(()=>{});
+parentRef().update({["unread."+me.uid]:0}).catch(()=>{});
+}
     renderMessages();
   });
 }
