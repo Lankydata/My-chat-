@@ -1776,7 +1776,7 @@ async function setProfilePic(input){
   if(!input.files[0])return;
   let photo=await resizeImage(input.files[0],200,0.7);
   await db.collection("users").doc(me.uid).update({photo});
-  alert("Profile picture don change ✅");input.value="";
+    myData.photo=photo;renderAll();alert("Profile picture don change ✅");input.value="";
 }
 
 // ===== VOICE RECORDING =====
@@ -1862,10 +1862,10 @@ showMenu("My Status",[
 ["👀 See who viewed",async()=>{
 let snap=await db.collection("status").doc(latest.id).collection("views").get();
 if(snap.empty){alert("Nobody don view am yet 👀");return}
-let names=[];snap.forEach(d=>{let u=allUsers[d.id];names.push(u?u.name:d.id)});
+let names=[];snap.forEach(d=>{let u=allUsers.find(x=>x.uid===d.id);names.push(u?u.name:d.id)});
 alert("👀 Viewed by:\n"+names.join("\n"));
 }],
-["▶️ View my status",()=>openStatusViewer(me.uid)],
+["▶️ View my status",()=>openPersonStatus(me.uid)],
 ["✏️ Edit status text",()=>{
 showInput("Edit your status text","Type status...",async text=>{
 await db.collection("status").doc(latest.id).update({text,edited:true});
