@@ -1085,8 +1085,8 @@ if(isContact)opts.push(["❌ Remove contact",()=>removeContact(id)]);
 showMenu("Chat options",opts);
 }
 function rowAttrs(id){
-  return " oncontextmenu=\"event.preventDefault();chatMenu('"+id+"')\""+
-         " ontouchstart=\"pressStart('"+id+"')\" ontouchend=\"pressEnd()\" ontouchmove=\"pressEnd()\"";
+  return " oncontextmenu=\"event.preventDefault()\""+
+       " ontouchstart=\"pressStart('"+id+"')\" ontouchend=\"pressEnd()\" ontouchmove=\"pressEnd()\" ontouchcancel=\"pressEnd()\"";
 }
 function toggleEmoji(){
   let p=$("emojiPanel");
