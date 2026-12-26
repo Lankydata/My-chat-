@@ -788,7 +788,73 @@ function notifyUser(title,body){
     new Notification(title,{body});
   }
 }
-function updateTitle(){
+async function maybeShowNotifPrompt(){
+  let p=$("notifPrompt");
+  if(!p)return;
+  if(isNativeApp()){
+    try{
+      const PushNotifications=window.Capacitor.Plugins.PushNotifications;
+      let perm=await PushNotifications.checkPermissions();
+      p.style.display=(perm.receive==="granted")?"none":"flex";
+    }catch(e){p.style.display="none";}
+    return;
+  }
+  if(!("Notification" in window)||Notification.permission!=="default"){
+    p.style.display="none";
+    return;
+  }
+  p.style.display="flex";
+}
+async function enableNotifications(thenInstall){
+  let p=$("notifPrompt");
+  if(p)p.style.display="none";
+  let ok=await registerPush(true);
+  updateNotifBtn();
+  if(ok)toast("🔔 Notifications ON ✅");
+  else toast("Notifications not enabled");
+  if(thenInstall&&!isNativeApp())promptInstall();
+}
+async function updateNotifBtn(){
+  let b=$("notifBtn");
+  if(b){
+    if(isNativeApp()){
+      try{
+        const PushNotifications=window.Capacitor.Plugins.PushNotifications;
+        let perm=await PushNotifications.checkPermissions();
+        b.innerText=(perm.receive==="granted")?"🔔 Notifications ON ✅":"Enable Notifications";
+      }catch(e){b.innerText="Enable Notifications";}
+    }else{
+      b.innerText=("Notification" in window&&Notification.permission==="granted")?"🔔 Notifications ON ✅":"Enable Notifications";
+    }
+  }
+  let sel=$("toneSelect");
+  if(sel)sel.value=myTone();
+  let ib=$("installBtn");
+  if(ib){
+    if(isNativeApp())ib.style.display="none";
+    else ib.innerText=isInstalledApp()?"📱 App Installed ✅":"📲 Install App";
+  }
+}
+function notifyUser(title,body){
+  playTone();
+  if(isNativeApp())return;
+  if(!("Notification" in window)||Notification.permission!=="granted")return;
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.ready.then(reg=>{
+      reg.showNotification(title,{
+        body:body,
+        vibrate:[300,120,300,120,500],
+        tag:title,
+        renotify:true,
+        requireInteraction:false
+      });
+    }).catch(()=>{
+      new Notification(title,{body});
+    });
+  }else{
+    new Notification(title,{body});
+  }
+}function updateTitle(){
   if(!me)return;
   let total=0;
   Object.values(chatMeta).forEach(c=>{total+=(c.unread&&c.unread[me.uid])||0;});
