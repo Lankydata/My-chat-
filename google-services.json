@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "746446900219",
+    "project_id": "mychat-be4da",
+    "storage_bucket": "mychat-be4da.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:746446900219:android:6ec73cad851731235e995e",
+        "android_client_info": {
+          "package_name": "com.lankydata.mychat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDhhnjZ4-auVpVjcGY93BYvo-1qXb8RPss"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
