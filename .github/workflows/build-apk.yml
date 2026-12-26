@@ -35,7 +35,10 @@ jobs:
         run: cp google-services.json android/app/google-services.json
       - name: Sync
         run: npx cap sync android
-
+      - name: Enable Firebase plugin
+        run: |
+          sed -i "/dependencies {/a\\        classpath 'com.google.gms:google-services:4.4.2'" android/build.gradle
+          echo "apply plugin: 'com.google.gms.google-services'" >> android/app/build.gradle
       - name: Build APK
         run: cd android && ./gradlew assembleDebug
 
