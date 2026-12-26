@@ -1728,13 +1728,13 @@ async function deliver(data,preview){
     await parent.collection("messages").add({sender:me.uid,senderName:myData.name,createdAt:Date.now(),read:false,replyTo:replyTo||null,...data});
     replyTo=null;$("replyBar").classList.add("hidden");
     if(current.type==="dm"){
-      await parent.set({participants:[me.uid,current.other],lastText:preview,lastAt:Date.now(),lastSender:me.uid,unread:{[current.other]:firebase.firestore.FieldValue.increment(1),[me.uid]:0}},{merge:true});
+      await parent.set({participants:[me.uid,current.other],lastText:preview,lastAt:Date.now(),lastSender:me.uid,typing:{[me.uid]:0},unread:{[current.other]:firebase.firestore.FieldValue.increment(1),[me.uid]:0}},{merge:true});
     }else{
       let g=allGroups.find(x=>x.id===current.id)||{};
       let unread={};
       (g.members||[]).forEach(uid=>{if(uid!==me.uid)unread[uid]=firebase.firestore.FieldValue.increment(1);});
       unread[me.uid]=0;
-      await parent.set({lastText:preview,lastAt:Date.now(),lastSender:me.uid,unread},{merge:true});
+      await parent.set({lastText:preview,lastAt:Date.now(),lastSender:me.uid,typing:{[me.uid]:0},unread},{merge:true});
     }
   }catch(e){console.log(e);}
 }
@@ -1776,7 +1776,7 @@ async function setProfilePic(input){
   if(!input.files[0])return;
   let photo=await resizeImage(input.files[0],200,0.7);
   await db.collection("users").doc(me.uid).update({photo});
-    myData.photo=photo;renderAll();alert("Profile picture don change ✅");input.value="";
+    myData.photo=photo;let mp=$("myProfilePic");if(mp){mp.src=photo;mp.style.display="block";}renderAll();alert("Profile picture don change ✅");input.value="";
 }
 
 // ===== VOICE RECORDING =====
