@@ -477,7 +477,10 @@ function isNativeApp(){
 let nativePushListeners=false;
 async function savePushToken(token,platform){
   let u=firebase.auth().currentUser;
-  if(u&&token)await db.collection("users").doc(u.uid).set({
+  if(!u||!token)return;
+  let field=platform==="android"?"fcmTokenAndroid":"fcmTokenWeb";
+  await db.collection("users").doc(u.uid).set({
+    [field]:token,
     fcmToken:token,
     fcmPlatform:platform,
     fcmUpdatedAt:Date.now()
