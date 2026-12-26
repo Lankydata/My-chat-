@@ -655,7 +655,7 @@ window.addEventListener("appinstalled",()=>{
 function isInstalledApp(){
   return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
 }
-function maybeShowInstallPrompt(force){
+function isInstalledApp(){return isNativeApp()||window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;}function maybeShowInstallPrompt(force){
   if(isInstalledApp()){
     if(force)alert("MyChat don already install 📱✅");
     return;
