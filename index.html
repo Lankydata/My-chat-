@@ -226,6 +226,11 @@ body.dark .notifCard p{color:#8696a0}
 </div>
 </div><div class="body hidden" id="settingsView">
   <div class="setRow">
+<h3>🖼️ Profile Picture</h3>
+<img id="myProfilePic" onclick="if(this.src)viewFullImage(this.src)" style="display:none;width:110px;height:110px;border-radius:50%;object-fit:cover;margin:8px auto 14px;cursor:pointer">
+<label class="btn alt" for="profileInput">Change Profile Picture</label>
+  </div>
+  <div class="setRow">
 <h3>👥 Find Friends</h3>
 <p><small id="findFriendsStatus">You no dey show for Find Friends.</small></p>
 <button class="btn alt" id="findFriendsToggleBtn" onclick="toggleFindFriendsVisibility()">Turn ON, Request Approval</button>
@@ -269,11 +274,6 @@ body.dark .notifCard p{color:#8696a0}
 <button class="btn" onclick="saveRecoveryEmail()">Save Recovery Email</button>
 <p id="recoveryStatus"></p>
   </div>
-<div class="setRow">
-<h3>🖼️ Profile Picture</h3>
-<img id="myProfilePic" onclick="if(this.src)viewFullImage(this.src)" style="display:none;width:110px;height:110px;border-radius:50%;object-fit:cover;margin:8px auto 14px;cursor:pointer">
-<label class="btn alt" for="profileInput">Change Profile Picture</label>
-</div>
 <div class="setRow">
 <h3>🎨 App Colour</h3>
 <div class="swatches">
