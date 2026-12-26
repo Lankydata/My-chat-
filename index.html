@@ -1536,7 +1536,7 @@ function openChat(uid){
   if((u.blocked||[]).includes(me.uid))return alert("You no fit chat this person.");
   let chatId=[me.uid,uid].sort().join("_");
   current={type:"dm",id:chatId,other:uid,title:support?"MyChat Support 🔵":u.name};
-  db.collection("chats").doc(chatId).set({participants:[me.uid,uid],["unread."+me.uid]:0},{merge:true});
+  if(chatMeta[uid]&&chatMeta[uid].unread)chatMeta[uid].unread[me.uid]=0;db.collection("chats").doc(chatId).set({participants:[me.uid,uid]},{merge:true}).then(()=>db.collection("chats").doc(chatId).update({["unread."+me.uid]:0})).catch(()=>{});
   prevUnread[uid]=0;
   $("blockBtn").classList.toggle("hidden",support);
   $("reportBtn").classList.toggle("hidden",support);
@@ -1573,7 +1573,7 @@ function openMessages(title){
     disappearingOn=!!doc.data().disappearing;
     let typing=doc.data().typing||{};
     let someone=Object.entries(typing).some(([uid,t])=>uid!==me.uid&&Date.now()-t<4500);
-    $("title").innerText=someone?current.title+" • typing...":title+(disappearingOn?" ⏳":"");
+    $("title").innerText=someone?current.title+" • typing...":title+(disappearingOn?" ⏳":"");clearTimeout(window.typingTimer);if(someone)window.typingTimer=setTimeout(()=>{if(current)$("title").innerText=title+(disappearingOn?" ⏳":"");},4600);
   });
   unsubMsgs=parentRef().collection("messages").orderBy("createdAt","desc").limit(30).onSnapshot(snap=>{
     if(disappearingOn){
@@ -1593,6 +1593,7 @@ if(readCount){
   SysMon.readReceipts+=readCount;
   renderSysMon();
   batch.commit().catch(()=>{});
+  parentRef().update({["unread."+me.uid]:0}).catch(()=>{});
 }
     renderMessages();
   });
