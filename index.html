@@ -1667,7 +1667,7 @@ function openChat(uid){
   if((u.blocked||[]).includes(me.uid))return alert("You no fit chat this person.");
   let chatId=[me.uid,uid].sort().join("_");
   current={type:"dm",id:chatId,other:uid,title:support?"MyChat Support 🔵":u.name};
-  if(chatMeta[uid]&&chatMeta[uid].unread)chatMeta[uid].unread[me.uid]=0;db.collection("chats").doc(chatId).set({participants:[me.uid,uid]},{merge:true}).then(()=>db.collection("chats").doc(chatId).update({["unread."+me.uid]:0})).catch(()=>{});
+  if(chatMeta[uid]&&chatMeta[uid].unread)chatMeta[uid].unread[me.uid]=0;db.collection("chats").doc(chatId).set({participants:[me.uid,uid].sort()},{merge:true}).then(()=>db.collection("chats").doc(chatId).update({["unread."+me.uid]:0})).catch(()=>{});
   prevUnread[uid]=0;
   $("blockBtn").classList.toggle("hidden",support);
   $("reportBtn").classList.toggle("hidden",support);
