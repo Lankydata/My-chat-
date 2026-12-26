@@ -470,23 +470,86 @@ function resetSysMon(){
 }
 setInterval(renderSysMon,1000);
 /* ===== END SYSTEM MONITOR ===== */
-  try{
-const messaging=firebase.messaging();
-async function registerPush(){
-if(!("Notification" in window))return;
-let perm=await Notification.requestPermission();
-if(perm!=="granted")return;
-let reg=await navigator.serviceWorker.register("firebase-messaging-sw.js");
-let token=await messaging.getToken({vapidKey:"BMn7lfd3aHpGHcXhyTPsQEG1rnffONIlXdYkKy37AtFzk-W6uSC8CZzAGLa-uQN1NakMkRMNdORJYMuw9iUFZ4I",serviceWorkerRegistration:reg});
-let u=firebase.auth().currentUser;
-if(u&&token)await db.collection("users").doc(u.uid).set({fcmToken:token},{merge:true});
+  /* ===== PUSH: ANDROID APP + WEB ===== */
+function isNativeApp(){
+  return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 }
-firebase.auth().onAuthStateChanged(u=>{if(u)registerPush();});
-messaging.onMessage(p=>{
-let n=p.notification||{};
-if(Notification.permission==="granted")new Notification(n.title||"MyChat",{body:n.body||"New message"});
-});
-}catch(e){console.log("Push error",e);}
+let nativePushListeners=false;
+async function savePushToken(token,platform){
+  let u=firebase.auth().currentUser;
+  if(u&&token)await db.collection("users").doc(u.uid).set({
+    fcmToken:token,
+    fcmPlatform:platform,
+    fcmUpdatedAt:Date.now()
+  },{merge:true});
+}
+async function setupNativePushListeners(){
+  if(nativePushListeners)return;
+  const PushNotifications=window.Capacitor.Plugins.PushNotifications;
+  if(!PushNotifications)return;
+  nativePushListeners=true;
+  await PushNotifications.addListener("registration",async token=>{
+    console.log("Native push token:",token.value);
+    await savePushToken(token.value,"android");
+    updateNotifBtn();
+  });
+  await PushNotifications.addListener("registrationError",error=>{
+    console.log("Native push registration error:",error);
+  });
+  await PushNotifications.addListener("pushNotificationReceived",notification=>{
+    console.log("Push received:",notification);
+    playTone();
+  });
+  await PushNotifications.addListener("pushNotificationActionPerformed",action=>{
+    let data=(action.notification&&action.notification.data)||{};
+    let senderId=data.senderId||data.from||data.chatId;
+    if(senderId&&typeof openChat==="function")openChat(senderId);
+  });
+}
+async function registerNativePush(askPermission){
+  const PushNotifications=window.Capacitor.Plugins.PushNotifications;
+  if(!PushNotifications)return false;
+  await setupNativePushListeners();
+  let perm=await PushNotifications.checkPermissions();
+  if(perm.receive==="prompt"&&askPermission){
+    perm=await PushNotifications.requestPermissions();
+  }
+  if(perm.receive!=="granted")return false;
+  await PushNotifications.register();
+  return true;
+}
+let messaging=null;
+try{ if(!isNativeApp())messaging=firebase.messaging(); }catch(e){console.log("Messaging init error",e);}
+async function registerPush(askPermission){
+  try{
+    if(isNativeApp())return await registerNativePush(!!askPermission);
+    if(!messaging||!("Notification" in window))return false;
+    let perm=Notification.permission;
+    if(perm==="default"&&askPermission)perm=await Notification.requestPermission();
+    if(perm!=="granted")return false;
+    let reg=await navigator.serviceWorker.register("firebase-messaging-sw.js");
+    let token=await messaging.getToken({
+      vapidKey:"BMn7lfd3aHpGHcXhyTPsQEG1rnffONIlXdYkKy37AtFzk-W6uSC8CZzAGLa-uQN1NakMkRMNdORJYMuw9iUFZ4I",
+      serviceWorkerRegistration:reg
+    });
+    await savePushToken(token,"web");
+    return !!token;
+  }catch(e){
+    console.log("Push error",e);
+    return false;
+  }
+}
+firebase.auth().onAuthStateChanged(u=>{if(u)registerPush(false);});
+if(messaging){
+  messaging.onMessage(p=>{
+    let n=p.notification||{};
+    playTone();
+    if("Notification" in window&&Notification.permission==="granted"){
+      new Notification(n.title||"MyChat",{body:n.body||"New message"});
+    }
+  });
+}
+/* ===== END PUSH ===== */
 const DATA_STORE_LINK="https://ln.run/databundle";
 function openDataStore(){window.open(DATA_STORE_LINK,"_blank");}
   const ADMIN_UID="o8oDpzLyDNRKm8iUEt0jRwXNxOr1";
