@@ -788,6 +788,7 @@ function showSettings(){
   ["saveBtn","disappearBtn","groupBtn","searchBtn","callBtn","blockBtn"].forEach(id=>$(id).classList.add("hidden"));
   $("title").innerText="⚙️ Settings";
   $("setName").value=myData.name||"";
+  let mp=$("myProfilePic");if(mp){mp.src=myData.photo||"";mp.style.display=myData.photo?"block":"none";}
   $("setPhone").innerText=myData.phone+"  (give am only people wey you wan make dem chat you 🔐)";
   $("recoveryEmail").value=myData.recoveryEmail||"";
 $("recoveryStatus").innerText=myData.recoveryEmail?"Recovery email: "+myData.recoveryEmail:"No recovery email yet";
