@@ -1863,7 +1863,7 @@ async function deliver(data,preview){
     await parent.collection("messages").add({sender:me.uid,senderName:myData.name,createdAt:Date.now(),read:false,replyTo:replyTo||null,...data});
     replyTo=null;$("replyBar").classList.add("hidden");
     if(current.type==="dm"){
-              await parent.set({participants:[me.uid,current.other],lastText:preview,lastAt:Date.now(),lastSender:me.uid},{merge:true});
+              await parent.set({participants:[me.uid,current.other].sort(),lastText:preview,lastAt:Date.now(),lastSender:me.uid},{merge:true});
 await parent.update({["typing."+me.uid]:0,["unread."+current.other]:firebase.firestore.FieldValue.increment(1),["unread."+me.uid]:0});
     }else{
       let g=allGroups.find(x=>x.id===current.id)||{};
