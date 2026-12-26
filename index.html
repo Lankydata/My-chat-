@@ -1872,6 +1872,7 @@ await parent.update({["typing."+me.uid]:0,["unread."+current.other]:firebase.fir
       unread[me.uid]=0;
       await parent.set({lastText:preview,lastAt:Date.now(),lastSender:me.uid,typing:{[me.uid]:0},unread},{merge:true});
     }
+    notifyChat(preview);
   }catch(e){console.log(e);}
 }
 async function sendMsg(){
