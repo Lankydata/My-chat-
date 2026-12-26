@@ -549,7 +549,7 @@ if(messaging){
     }
   });
 }
-async function notifyChat(preview){try{let ids=[];if(current.type==="dm")ids=[current.other];else{let g=allGroups.find(x=>x.id===current.id)||{};ids=(g.members||[]).filter(uid=>uid!==me.uid);}for(let uid of ids){let u=allUsers.find(x=>x.uid===uid);if(!u||!u.fcmToken)continue;fetch("https://mychat-notify.norgbedziblonya.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:u.fcmToken,title:myData.name||"MyChat",body:preview||"New message",data:{senderId:me.uid}})}).catch(()=>{});}}catch(e){console.log("Notify error",e);}}/* ===== END PUSH ===== */
+async function notifyChat(preview){try{let ids=[];if(current.type==="dm")ids=[current.other];else{let g=allGroups.find(x=>x.id===current.id)||{};ids=(g.members||[]).filter(uid=>uid!==me.uid);}for(let uid of ids){let doc=await db.collection("users").doc(uid).get();if(!doc.exists)continue;let u=doc.data();let tokens=[...new Set([u.fcmTokenAndroid,u.fcmTokenWeb,u.fcmToken].filter(Boolean))];for(let token of tokens){await fetch("https://mychat-notify.norgbedziblonya.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token,title:myData.name||"MyChat",body:preview||"New message",data:{senderId:me.uid}})});}}}catch(e){console.log("Notify error",e);}}
 const DATA_STORE_LINK="https://ln.run/databundle";
 function openDataStore(){window.open(DATA_STORE_LINK,"_blank");}
   const ADMIN_UID="o8oDpzLyDNRKm8iUEt0jRwXNxOr1";
