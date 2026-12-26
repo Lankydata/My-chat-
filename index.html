@@ -1572,6 +1572,7 @@ function openMessages(title){
   if(unsubParent)unsubParent();
   unsubParent=parentRef().onSnapshot(doc=>{
     if(!doc.exists||!current)return;
+    if(((doc.data().unread||{})[me.uid]||0)>0)parentRef().update({["unread."+me.uid]:0}).catch(()=>{});
     disappearingOn=!!doc.data().disappearing;
     let typing=doc.data().typing||{};
     let someone=Object.entries(typing).some(([uid,t])=>uid!==me.uid&&Date.now()-t<4500);
