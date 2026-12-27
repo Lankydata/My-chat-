@@ -241,7 +241,8 @@ body.dark .notifCard p{color:#8696a0}
   </div>
 <div class="setRow">
 <h3>📱 MyChat App</h3>
-<button class="btn alt" onclick="window.location.href='https://github.com/Lankydata/My-chat-/releases/latest/download/MyChat.apk'">Download / Update MyChat App</button>
+<button class="btn alt" id="apkDownloadBtn" onclick="window.location.href='https://github.com/Lankydata/My-chat-/releases/latest/download/MyChat.apk'">Download / Update MyChat App</button>
+<button class="btn alt hidden" id="iosInstallBtn" onclick="maybeShowInstallPrompt(true)">📲 Add MyChat to Home Screen</button>
 </div>
 <div class="setRow">
 <h3>🔔 Notifications</h3>
