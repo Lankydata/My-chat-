@@ -49,6 +49,7 @@ jobs:
           VC=$((1000 + ${{ github.run_number }}))
           sed -i "s/versionCode [0-9]*/versionCode $VC/" android/app/build.gradle
           grep versionCode android/app/build.gradle
+                    sed -i "s/__VERSION_CODE__/$VC/g" android/app/src/main/assets/public/index.html
 
       - name: Decode keystore
         env:
