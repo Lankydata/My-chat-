@@ -2408,18 +2408,21 @@ showInput("Add details (optional)","Type details...",async details=>{
 try{
 await db.collection("reports").add({
 reporter:me.uid,
+reporterUid:me.uid,
 reporterName:myData.name||"",
 reported:currentChat,
+reportedUid:currentChat,
 reportedName:currentName||"",
 reason,
 details:details||"",
 status:"open",
-created:Date.now()
+created:Date.now(),
+createdAt:firebase.firestore.FieldValue.serverTimestamp()
 });
 toast("✅ Report sent. Thank you");
 }catch(e){
 console.error(e);
-toast("❌ Report failed");
+toast("❌ Report failed: "+e.message);
 }
 },"");
 }]));
