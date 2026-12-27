@@ -804,24 +804,27 @@ async function maybeShowNotifPrompt(){
     try{
       const PushNotifications=window.Capacitor.Plugins.PushNotifications;
       let perm=await PushNotifications.checkPermissions();
-      p.style.display=(perm.receive==="granted")?"none":"flex";
-    }catch(e){p.style.display="none";}
+      p.style.display="";
+p.classList.toggle("hidden",perm.receive==="granted");
+}catch(e){p.classList.add("hidden");}
     return;
   }
   if(!("Notification" in window)||Notification.permission!=="default"){
-    p.style.display="none";
+    p.style.display="";
+p.classList.add("hidden");
     return;
   }
-  p.style.display="flex";
+p.style.display="";
+p.classList.remove("hidden");
 }
 async function enableNotifications(thenInstall){
   let p=$("notifPrompt");
-  if(p)p.style.display="none";
+  if(p){p.style.display="";p.classList.add("hidden");}
   let ok=await registerPush(true);
   updateNotifBtn();
   if(ok)toast("🔔 Notifications ON ✅");
   else toast("Notifications not enabled");
-  if(thenInstall&&!isNativeApp())promptInstall();
+  if(thenInstall&&!isNativeApp())maybeShowInstallPrompt();
 }
 async function updateNotifBtn(){
   let b=$("notifBtn");
