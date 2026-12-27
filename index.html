@@ -1547,6 +1547,7 @@ if(!$("findFriendsView").classList.contains("hidden"))renderFindFriends();
     allStatus=snap.docs.map(d=>({id:d.id,...d.data()})).filter(s=>Date.now()-s.createdAt<86400000);
     renderAll();
   });
+  setInterval(()=>{let b=allStatus.length;allStatus=allStatus.filter(s=>Date.now()-s.createdAt<86400000);if(allStatus.length!==b)renderAll();},60000);
   db.collection("calls").where("callee","==",me.uid).where("status","==","ringing").onSnapshot(snap=>{
     snap.docs.forEach(d=>{
       let c=d.data();
