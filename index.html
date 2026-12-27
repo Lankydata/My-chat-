@@ -2507,26 +2507,26 @@ async function unbanUser(uid){
   toast("✅ User unbanned");
   showAdmin();
 }</script>
-  <script>
+ <script>
 (function(){
-  var CURRENT = parseInt("__VERSION_CODE__");
-  var APK = "https://github.com/Lankydata/My-chat-/releases/latest/download/MyChat.apk";
-  function show(title, btn){
+  var APK="https://github.com/Lankydata/My-chat-/releases/latest/download/MyChat.apk";
+  var CURRENT=parseInt("__VERSION_CODE__",10);
+  function show(title,btn){
     if(document.getElementById("updBox")) return;
     var d=document.createElement("div");
     d.id="updBox";
-    d.style="position:fixed;left:16px;right:16px;bottom:90px;z-index:99999;background:#111;color:#fff;padding:16px;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.4);font-family:sans-serif";
-    d.innerHTML="<b>"+title+"</b><div style='display:flex;gap:10px;margin-top:12px'><a href='"+APK+"' style='flex:1;text-align:center;background:#25d366;color:#000;padding:12px;border-radius:10px;text-decoration:none;font-weight:bold'>"+btn+"</a><button onclick=\"document.getElementById('updBox').remove()\" style='flex:1;padding:12px;border-radius:10px;border:0'>Later</button></div>";
-   document.body.appendChild(d);
+    d.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#111;color:#fff;padding:16px;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.4);font-family:sans-serif";
+    d.innerHTML="<b>"+title+"</b><div style='display:flex;gap:10px;margin-top:12px'><a href='"+APK+"' style='flex:1;text-align:center;background:#25d366;color:#000;padding:12px;border-radius:10px;text-decoration:none;font-weight:bold'>"+btn+"</a><button onclick=\"sessionStorage.setItem('APK_LATER','1');document.getElementById('updBox').remove()\" style='flex:1;padding:12px;border-radius:10px;border:0'>Later</button></div>";
+    document.body.appendChild(d);
   }
-  var isApp = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-  if(isApp && CURRENT){
-    fetch("https://my-chat-lanky9.vercel.app/version.json?t="+Date.now())
-      .then(function(r){return r.json()})
-      .then(function(v){ if(v.versionCode > CURRENT) show("New MyChat update dey available","Update now"); })
+  var isApp=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+  if(isApp&&CURRENT){
+    fetch("https://my-chat-lanky9.vercel.app/version9.json?t="+Date.now())
+      .then(function(r){return r.json();})
+      .then(function(v){if(v.versionCode>CURRENT)show("🚀 Update available v"+v.versionCode,"Update now");})
       .catch(function(){});
-  } else if(!isApp && /Android/i.test(navigator.userAgent)){
-     if(sessionStorage.getItem("APK_LATER")==="1") return;
+  }else if(!isApp&&/Android/i.test(navigator.userAgent)){
+    if(sessionStorage.getItem("APK_LATER")==="1")return;
     var tries=0;
     var wait=setInterval(function(){
       tries++;
@@ -2534,13 +2534,13 @@ async function unbanUser(uid){
       var i=document.getElementById("installPrompt");
       var nDone=!n||n.classList.contains("hidden")||n.style.display==="none";
       var iDone=!i||i.classList.contains("hidden")||i.style.display==="none";
-      if(tries>=2 && nDone && iDone){
+      if(tries>=2&&nDone&&iDone){
         clearInterval(wait);
-        setTimeout(function(){ show("📱 Download the MyChat App","Download App"); },800);
+        setTimeout(function(){show("📱 Download the MyChat App","Download App");},800);
       }
-      if(tries>120) clearInterval(wait);
-    },1000);   
+      if(tries>120)clearInterval(wait);
+    },1000);
   }
 })();
-  </script>
+ </script> 
 </body></html>
