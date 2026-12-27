@@ -2506,4 +2506,28 @@ async function unbanUser(uid){
   await db.collection("users").doc(uid).update({banned:false,banReason:"",reportCount:0,uniqueReporters:0});
   toast("✅ User unbanned");
   showAdmin();
-}</script></body></html>
+}</script>
+  <script>
+(function(){
+  var CURRENT = parseInt("__VERSION_CODE__");
+  var APK = "https://github.com/Lankydata/My-chat-/releases/latest/download/MyChat.apk";
+  function show(title, btn){
+    if(document.getElementById("updBox")) return;
+    var d=document.createElement("div");
+    d.id="updBox";
+    d.style="position:fixed;left:16px;right:16px;bottom:90px;z-index:99999;background:#111;color:#fff;padding:16px;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.4);font-family:sans-serif";
+    d.innerHTML="<b>"+title+"</b><div style='display:flex;gap:10px;margin-top:12px'><a href='"+APK+"' style='flex:1;text-align:center;background:#25d366;color:#000;padding:12px;border-radius:10px;text-decoration:none;font-weight:bold'>"+btn+"</a><button onclick=\"document.getElementById('updBox').remove()\" style='flex:1;padding:12px;border-radius:10px;border:0'>Later</button></div>";
+    document.body.appendChild(d);
+  }
+  var isApp = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  if(isApp && CURRENT){
+    fetch("https://my-chat-lanky9.vercel.app/version.json?t="+Date.now())
+      .then(function(r){return r.json()})
+      .then(function(v){ if(v.versionCode > CURRENT) show("New MyChat update dey available","Update now"); })
+      .catch(function(){});
+  } else if(!isApp && /Android/i.test(navigator.userAgent)){
+    setTimeout(function(){ show("Install MyChat app for better experience","Install app"); }, 3000);
+  }
+})();
+  </script>
+</body></html>
