@@ -682,7 +682,7 @@ async function installFromPrompt(){
     if(choice&&choice.outcome!=="accepted")
       sessionStorage.setItem("INSTALL_LATER","1");
   }else{
-    alert("Tap Chrome menu ⋮ for top right, then tap Install app or Add to Home screen 📱");
+    alert(isIOS()?"For iPhone: tap Safari Share button for bottom, scroll down, then tap Add to Home Screen":"Tap Chrome menu for top right, then tap Install app or Add to Home screen");
   }
 }
 function laterInstall(){
