@@ -665,6 +665,9 @@ window.addEventListener("appinstalled",()=>{
 function isInstalledApp(){
   return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
 }
+  function isIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
+function setupInstallButtons(){var ios=isIOS();var installed=isInstalledApp();var a=$("apkDownloadBtn");var b=$("iosInstallBtn");if(a)a.classList.toggle("hidden",ios||installed);if(b)b.classList.toggle("hidden",!ios||installed);}
+setupInstallButtons();
 function isInstalledApp(){return isNativeApp()||window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;}function maybeShowInstallPrompt(force){
   if(isInstalledApp()){
     if(force)alert("MyChat don already install 📱✅");
