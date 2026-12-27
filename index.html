@@ -332,7 +332,13 @@ body.dark .notifCard p{color:#8696a0}
 </div>
 <div id="chatView" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
 <div id="messages"></div>
-<div id="replyBar" class="hidden"></div>
+<div id="replyBar" class="hidden" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+  <div style="min-width:0">
+    <b id="replyName"></b>
+    <div id="replyText" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+  </div>
+  <button onclick="cancelReply()" style="border:0;background:none;font-size:22px">×</button>
+</div>
 <div id="emojiPanel" class="hidden"></div>
 <div id="attachPanel" class="hidden">
 <label class="attachBtn" for="picInput" onclick="viewOncePending=false;hideAttach()">📷<br>Photo</label>
