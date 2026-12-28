@@ -2128,10 +2128,10 @@ let mine=allStatus.filter(s=>s.uid===me.uid);
 if(!mine.length){postStatus();return}
 let latest=mine[0];
 showMenu("My Status",[
-["👀 See who viewed",async()=>{
-let snap=await db.collection("status").doc(latest.id).collection("views").get();
-if(snap.empty){alert("Nobody don view am yet 👀");return}
-let names=[];snap.forEach(d=>{let u=allUsers.find(x=>x.uid===d.id);names.push(u?u.name:d.id)});
+["👀 See who viewed",()=>{
+let ids=[...new Set(mine.flatMap(s=>s.viewers||[]))];
+if(!ids.length){alert("Nobody don view am yet 👀");return}
+let names=ids.map(id=>{let u=allUsers.find(x=>x.uid===id);return u?u.name:id});
 alert("👀 Viewed by:\n"+names.join("\n"));
 }],
 ["▶️ View my status",()=>openPersonStatus(me.uid)],
