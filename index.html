@@ -144,7 +144,7 @@ body.dark .notifCard p{color:#8696a0}
 <h2>Create Account 👋</h2>
 <p><small>Join MyChat, chat private with your people.</small></p>
 <input id="name" placeholder="Your name e.g. Adam Kofi">
-<input id="phone" placeholder="Phone number e.g. 0245800000" inputmode="tel">
+<input id="phone" placeholder="Phone number e.g. +233245800000" inputmode="tel">
   <input id="regEmail" type="email" placeholder="Email (optional, for password recovery)">
 <input id="password" type="password" placeholder="Password (6+ characters)">
 <button class="btn" onclick="signup()">Create Account</button>
@@ -155,7 +155,7 @@ body.dark .notifCard p{color:#8696a0}
 <div class="body hidden" id="loginView">
 <h2>Welcome Back 👋</h2>
 <p><small>Login with your number and password.</small></p>
-<input id="loginPhone" placeholder="Phone number e.g. 0245800000">
+<input id="loginPhone" placeholder="Phone number e.g. +233245800000">
 <input id="loginPassword" type="password" placeholder="Password">
 <button class="btn" onclick="login()">Login</button>
   <button class="btn alt" onclick="forgotPassword()">Forgot Password?</button>
@@ -1151,7 +1151,7 @@ function addContact(){
   $("addGo").onclick=async()=>{
     let phone=normalizePhone($("addPhone").value.trim());
     let err=$("addErr");$("addInvite").style.display="none";
-    if(!validPhone(phone))return err.innerText="Number no correct. Example: 0241234567";
+    if(!validPhone(phone))return err.innerText="Number no correct. Example: +233245800000";
     if(phone===normalizePhone(myData.phone))return err.innerText="Na your own number be that 😅";
     let u=allUsers.find(x=>normalizePhone(x.phone)===phone);
     if(!u){
@@ -1469,7 +1469,7 @@ async function signup(){
   let name=$("name").value.trim(),phone=$("phone").value.trim(),pass=$("password").value;
     let email=$("regEmail").value.trim().toLowerCase();
   if(!name)return alert("Enter your name");
-  if(!validPhone(phone))return alert("Enter correct phone e.g. 0245800000");
+  if(!validPhone(phone))return alert("Enter correct phone e.g. +233245800000");
   phone=normalizePhone(phone);
     if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return alert("Enter correct email, or leave am empty");
   if(email.endsWith("@mychat.com"))return alert("Use real email wey you fit open");
@@ -1487,7 +1487,7 @@ async function signup(){
 }
 async function login(){
   let phone=$("loginPhone").value.trim(),pass=$("loginPassword").value;
-  if(!validPhone(phone))return alert("Enter correct phone e.g. 0245800000");
+  if(!validPhone(phone))return alert("Enter correct phone e.g. +233245800000");
   phone=normalizePhone(phone);
   try{await auth.signInWithEmailAndPassword(authEmail(phone),pass);}
   catch(e){alert("Login fail. Check number/password, or create account first.");}
@@ -1499,7 +1499,7 @@ async function login(){
     if(id.includes("@")){
       await auth.signInWithEmailAndPassword(id.toLowerCase(),pass);
     }else{
-      if(!validPhone(id))return alert("Enter correct phone e.g. 0245800000");
+      if(!validPhone(id))return alert("Enter correct phone e.g. +233245800000");
       let phone=normalizePhone(id),email=authEmail(phone);
       try{
         let doc=await db.collection("phoneLookup").doc(phone.slice(1)).get();
