@@ -1427,23 +1427,26 @@ function showBroadcast(){
   ).join("");
 }
 async function sendBroadcastUI(){
-  let ids=[...document.querySelectorAll(".broadcastCheck:checked")].map(c=>c.value);
-  if(!ids.length)return alert("Tick at least one person");
-  let text=$("broadcastText").value.trim();
-  let file=$("broadcastFile").files[0];
-  if(!text&&!file)return alert("Write text or choose picture");
-  let image=file?await resizeImage(file,800,0.7):"";
-  let preview=image?"📷 Photo":text;
-  for(let uid of ids){
-    let chatId=[me.uid,uid].sort().join("_");
-    let ref=db.collection("chats").doc(chatId);
-    let snap=await ref.get(),unread=(snap.exists&&snap.data().unread)||{};
-    unread[uid]=(unread[uid]||0)+1;
-    await ref.set({participants:[me.uid,uid],lastText:preview,lastAt:Date.now(),unread},{merge:true});
-    await ref.collection("messages").add({sender:me.uid,senderName:myData.name,createdAt:Date.now(),read:false,text,image});
+  try{
+    let ids=[...document.querySelectorAll(".broadcastCheck:checked")].map(c=>c.value);
+    if(!ids.length)return alert("Tick at least one person");
+    let text=$("broadcastText").value.trim();
+    let file=$("broadcastFile").files[0];
+    if(!text&&!file)return alert("Write text or choose picture");
+    let image=file?await resizeImage(file,800,0.7):"";
+    let preview=image?"📷 Photo":text;
+    for(let uid of ids){
+      let chatId=[me.uid,uid].sort().join("_");
+      let ref=db.collection("chats").doc(chatId);
+      await ref.set({participants:[me.uid,uid],lastText:preview,lastAt:Date.now(),
+        unread:{[uid]:firebase.firestore.FieldValue.increment(1)}},{merge:true});
+      await ref.collection("messages").add({sender:me.uid,senderName:myData.name,createdAt:Date.now(),read:false,text,image});
+    }
+    alert("Broadcast sent give "+ids.length+" person 📢✅");
+    showUsers();
+  }catch(e){
+    alert("Broadcast fail: "+e.message);
   }
-  alert("Broadcast sent give "+ids.length+" person 📢✅");
-  showUsers();
 }
 
 async function forwardMsg(m){
