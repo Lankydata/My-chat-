@@ -1231,9 +1231,9 @@ async function syncDeviceContacts(ask){
       return;
     }
     if(window._contactsAsk)showContactsScreen("Reading your contacts...");
-    let res=await withTimeout(
-      Contacts.getContacts({projection:{name:true,phones:true}}),
-      30000,"Reading contacts take too long. Try again.");
+        let res=await withTimeout(
+      Contacts.getContacts({projection:{phones:true}}),
+      180000,"Reading contacts take too long. Try again.");
     let numbers=new Set();
     (res.contacts||[]).forEach(c=>{
       (c.phones||[]).forEach(p=>{
