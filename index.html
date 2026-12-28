@@ -1198,7 +1198,7 @@ async function syncDeviceContacts(ask){
     for(let u of fresh){
       let tokens=[...new Set([u.fcmTokenAndroid,u.fcmTokenWeb,u.fcmToken].filter(Boolean))];
       for(let token of tokens){
-        await fetch("https://mychat-notify.norgbedziblonya.workers.dev",{
+         fetch("https://mychat-notify.norgbedziblonya.workers.dev",{
           method:"POST",
           headers:{"Content-Type":"application/json"},
           body:JSON.stringify({
@@ -1211,10 +1211,10 @@ async function syncDeviceContacts(ask){
       }
     }
     if(fresh.length){
-      await db.collection("users").doc(me.uid).update({
+       db.collection("users").doc(me.uid).update({
         joinNotified:firebase.firestore.FieldValue.arrayUnion(...fresh.map(u=>u.uid)),
         contacts:firebase.firestore.FieldValue.arrayUnion(...fresh.map(u=>u.uid))
-      });
+      }).catch(()=>{});
     }
     if(ask)alert("🎉 "+friends.length+" friend(s) from your contacts dey MyChat:\n\n"+friends.map(u=>"• "+u.name).join("\n"));
   }catch(e){
