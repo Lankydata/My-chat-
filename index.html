@@ -1177,8 +1177,12 @@ function addContact(){
   $("addPhone").onkeydown=e=>{if(e.key==="Enter")$("addGo").click();};
 }
   let contactsSyncRunning=false;
-function backFromContacts(){showUsers();}
+function backFromContacts(){
+  if(navStack[navStack.length-1]==="contacts")history.back();
+  else showUsers();
+}
 function showContactsScreen(status){
+  pushScreen("contacts");
   hideAll();$("contactsView").classList.remove("hidden");
   $("backBtn").classList.remove("hidden");
   $("title").innerText="📇 Contacts on MyChat";
