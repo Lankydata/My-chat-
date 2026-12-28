@@ -1205,12 +1205,14 @@ async function syncDeviceContacts(ask){
   if(ask)showContactsScreen("Checking your contacts...");
   if(!isNativeApp()||!me||!myData){
     if(ask)$("contactsStatus").innerText="Contacts sync only dey work for the MyChat app.";
+        window._contactsAsk=false;
     return;
   }
   if(contactsSyncRunning)return;
   const Contacts=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Contacts;
   if(!Contacts){
     if(ask)$("contactsStatus").innerText="Contacts plugin never dey this build yet.";
+        window._contactsAsk=false;
     return;
   }
   contactsSyncRunning=true;
