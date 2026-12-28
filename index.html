@@ -1177,20 +1177,57 @@ function addContact(){
   $("addPhone").onkeydown=e=>{if(e.key==="Enter")$("addGo").click();};
 }
   let contactsSyncRunning=false;
+function backFromContacts(){showUsers();}
+function showContactsScreen(status){
+  hideAll();$("contactsView").classList.remove("hidden");
+  $("backBtn").classList.remove("hidden");
+  $("title").innerText="📇 Contacts on MyChat";
+  if(status)$("contactsStatus").innerText=status;
+}
+function renderContactsList(friends){
+  $("contactsStatus").innerText=friends.length?
+    "🎉 "+friends.length+" contact(s) dey MyChat. Tap person to chat:":
+    "No friend from your contacts dey MyChat yet.";
+  $("contactsList").innerHTML=friends.map(u=>
+    "<div class='user' onclick='openChat(\""+u.uid+"\")'>"+avatarHTML(u,true)+
+    "<div style='flex:1'><b>"+esc(u.name)+"</b><br><small>"+esc(u.phone||"")+"</small></div></div>"
+  ).join("");
+}
+function withTimeout(p,ms,msg){
+  return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg)),ms))]);
+}
 async function syncDeviceContacts(ask){
-  if(!isNativeApp()||!me||!myData||contactsSyncRunning)return;
+  if(ask)window._contactsAsk=true;
+  if(ask)showContactsScreen("Checking your contacts...");
+  if(!isNativeApp()||!me||!myData){
+    if(ask)$("contactsStatus").innerText="Contacts sync only dey work for the MyChat app.";
+    return;
+  }
+  if(contactsSyncRunning)return;
   const Contacts=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Contacts;
-  if(!Contacts){if(ask)alert("Contacts plugin never dey this build yet");return;}
+  if(!Contacts){
+    if(ask)$("contactsStatus").innerText="Contacts plugin never dey this build yet.";
+    return;
+  }
   contactsSyncRunning=true;
   try{
-    let perm=await Contacts.checkPermissions();
+    let perm=await withTimeout(Contacts.checkPermissions(),15000,"Permission check take too long. Try again.");
     if(perm.contacts!=="granted"){
       if(!ask)return;
-      if(!confirm("MyChat wan check your phone contacts to find friends wey already dey MyChat. Continue?"))return;
-      perm=await Contacts.requestPermissions();
+      if(!confirm("MyChat wan check your phone contacts to find friends wey already dey MyChat. Continue?")){
+        $("contactsStatus").innerText="Sync cancel.";
+        return;
+      }
+      perm=await withTimeout(Contacts.requestPermissions(),60000,"Permission request take too long. Try again.");
     }
-    if(perm.contacts!=="granted"){if(ask)alert("Contacts permission no grant");return;}
-    let res=await Contacts.getContacts({projection:{name:true,phones:true}});
+    if(perm.contacts!=="granted"){
+      if(ask)$("contactsStatus").innerText="Contacts permission no grant. Allow am for phone Settings, then try again.";
+      return;
+    }
+    if(window._contactsAsk)showContactsScreen("Reading your contacts...");
+    let res=await withTimeout(
+      Contacts.getContacts({projection:{name:true,phones:true}}),
+      30000,"Reading contacts take too long. Try again.");
     let numbers=new Set();
     (res.contacts||[]).forEach(c=>{
       (c.phones||[]).forEach(p=>{
@@ -1198,14 +1235,13 @@ async function syncDeviceContacts(ask){
         if(validPhone(n))numbers.add(n);
       });
     });
-    let friends=allUsers.filter(u=>u.phone&&numbers.has(normalizePhone(u.phone)));
-    if(!friends.length){if(ask)alert("No friend from your contacts dey MyChat yet");return;}
+    let friends=allUsers.filter(u=>u.uid!==me.uid&&u.phone&&numbers.has(normalizePhone(u.phone)));
     let already=myData.joinNotified||[];
     let fresh=friends.filter(u=>!already.includes(u.uid));
     for(let u of fresh){
       let tokens=[...new Set([u.fcmTokenAndroid,u.fcmTokenWeb,u.fcmToken].filter(Boolean))];
       for(let token of tokens){
-         fetch("https://mychat-notify.norgbedziblonya.workers.dev",{
+        fetch("https://mychat-notify.norgbedziblonya.workers.dev",{
           method:"POST",
           headers:{"Content-Type":"application/json"},
           body:JSON.stringify({
@@ -1217,18 +1253,19 @@ async function syncDeviceContacts(ask){
         }).catch(()=>{});
       }
     }
-    if(fresh.length){
-       db.collection("users").doc(me.uid).update({
-        joinNotified:firebase.firestore.FieldValue.arrayUnion(...fresh.map(u=>u.uid)),
-        contacts:firebase.firestore.FieldValue.arrayUnion(...fresh.map(u=>u.uid))
-      }).catch(()=>{});
+    if(friends.length){
+      myData.contacts=[...new Set([...myContacts(),...friends.map(u=>u.uid)])];
+      let upd={contacts:firebase.firestore.FieldValue.arrayUnion(...friends.map(u=>u.uid))};
+      if(fresh.length)upd.joinNotified=firebase.firestore.FieldValue.arrayUnion(...fresh.map(u=>u.uid));
+      db.collection("users").doc(me.uid).update(upd).catch(()=>{});
     }
-    if(ask)alert("🎉 "+friends.length+" friend(s) from your contacts dey MyChat:\n\n"+friends.map(u=>"• "+u.name).join("\n"));
+    if(window._contactsAsk)renderContactsList(friends);
   }catch(e){
     console.log("Contacts sync error",e);
-    if(ask)alert("Contacts sync fail: "+e.message);
+    if(window._contactsAsk)$("contactsStatus").innerText="Contacts sync fail: "+e.message;
   }finally{
     contactsSyncRunning=false;
+    window._contactsAsk=false;
   }
 }
 function checkFriendJoined(){
