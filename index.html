@@ -1564,6 +1564,8 @@ auth.onAuthStateChanged(async user=>{
     checkBanned();
         updateWelcome();
         checkFriendJoined();
+        if(isNativeApp()&&!window._contactsAutoSynced){window._contactsAutoSynced=true;syncDeviceContacts(false);}
+        let scb=$("syncContactsBtn");if(scb)scb.style.display=isNativeApp()?"":"none";
     renderAll();
     handleInviteLink();
     updateFindFriendsSettings();
