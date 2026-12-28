@@ -1169,6 +1169,61 @@ function addContact(){
   };
   $("addPhone").onkeydown=e=>{if(e.key==="Enter")$("addGo").click();};
 }
+  let contactsSyncRunning=false;
+async function syncDeviceContacts(ask){
+  if(!isNativeApp()||!me||!myData||contactsSyncRunning)return;
+  const Contacts=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Contacts;
+  if(!Contacts){if(ask)alert("Contacts plugin never dey this build yet");return;}
+  contactsSyncRunning=true;
+  try{
+    let perm=await Contacts.checkPermissions();
+    if(perm.contacts!=="granted"){
+      if(!ask)return;
+      if(!confirm("MyChat wan check your phone contacts to find friends wey already dey MyChat. Continue?"))return;
+      perm=await Contacts.requestPermissions();
+    }
+    if(perm.contacts!=="granted"){if(ask)alert("Contacts permission no grant");return;}
+    let res=await Contacts.getContacts({projection:{name:true,phones:true}});
+    let numbers=new Set();
+    (res.contacts||[]).forEach(c=>{
+      (c.phones||[]).forEach(p=>{
+        let n=normalizePhone(p.number||"");
+        if(validPhone(n))numbers.add(n);
+      });
+    });
+    let friends=allUsers.filter(u=>u.phone&&numbers.has(normalizePhone(u.phone)));
+    if(!friends.length){if(ask)alert("No friend from your contacts dey MyChat yet");return;}
+    let already=myData.joinNotified||[];
+    let fresh=friends.filter(u=>!already.includes(u.uid));
+    for(let u of fresh){
+      let tokens=[...new Set([u.fcmTokenAndroid,u.fcmTokenWeb,u.fcmToken].filter(Boolean))];
+      for(let token of tokens){
+        await fetch("https://mychat-notify.norgbedziblonya.workers.dev",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({
+            token:token,
+            title:"🎉 Friend don join MyChat!",
+            body:(myData.name||"Your friend")+" dey MyChat now. Start chatting!",
+            data:{senderId:me.uid}
+          })
+        }).catch(()=>{});
+      }
+    }
+    if(fresh.length){
+      await db.collection("users").doc(me.uid).update({
+        joinNotified:firebase.firestore.FieldValue.arrayUnion(...fresh.map(u=>u.uid)),
+        contacts:firebase.firestore.FieldValue.arrayUnion(...fresh.map(u=>u.uid))
+      });
+    }
+    if(ask)alert("🎉 "+friends.length+" friend(s) from your contacts dey MyChat:\n\n"+friends.map(u=>"• "+u.name).join("\n"));
+  }catch(e){
+    console.log("Contacts sync error",e);
+    if(ask)alert("Contacts sync fail: "+e.message);
+  }finally{
+    contactsSyncRunning=false;
+  }
+}
 function checkFriendJoined(){
   if(!myData||!myData.phoneContacts||!myData.phoneContacts.length)return;
   let friends=allUsers.filter(u=>myData.phoneContacts.includes(normalizePhone(u.phone)));
