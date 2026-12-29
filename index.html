@@ -1229,7 +1229,7 @@ function addContact(){
       err.innerText="This number never join MyChat yet 📇";
       let inv=$("addInvite");inv.style.display="block";
       inv.onclick=()=>window.open("https://wa.me/"+phone.replace("+","")+"?text="+
-        encodeURIComponent("Join me on MyChat 🎉 "+location.href));
+encodeURIComponent("Join me on MyChat 🎉 https://my-chat-lanky9.vercel.app/?ref="+me.uid));
       return;
     }
     if(!myContacts().includes(u.uid))
