@@ -156,6 +156,70 @@ body.dark .notifCard p{color:#8696a0}
 <h2>Welcome Back 👋</h2>
 <p><small>Login with your number and password.</small></p>
 <input id="loginPhone" placeholder="Phone number e.g. +233245800000">
+  <script>
+(function(){
+const C=[["🇬🇭 Ghana","233"],["🇳🇬 Nigeria","234"],["🇨🇮 Côte d'Ivoire","225"],["🇧🇫 Burkina Faso","226"],["🇹🇬 Togo","228"],["🇧🇯 Benin","229"],["🇳🇪 Niger","227"],["🇲🇱 Mali","223"],["🇸🇳 Senegal","221"],["🇬🇳 Guinea","224"],["🇱🇷 Liberia","231"],["🇸🇱 Sierra Leone","232"],["🇬🇲 Gambia","220"],["🇨🇲 Cameroon","237"],["🇬🇦 Gabon","241"],["🇨🇬 Congo","242"],["🇨🇩 DR Congo","243"],["🇦🇴 Angola","244"],["🇿🇲 Zambia","260"],["🇿🇼 Zimbabwe","263"],["🇿🇦 South Africa","27"],["🇰🇪 Kenya","254"],["🇹🇿 Tanzania","255"],["🇺🇬 Uganda","256"],["🇷🇼 Rwanda","250"],["🇪🇹 Ethiopia","251"],["🇸🇴 Somalia","252"],["🇸🇩 Sudan","249"],["🇪🇬 Egypt","20"],["🇲🇦 Morocco","212"],["🇩🇿 Algeria","213"],["🇹🇳 Tunisia","216"],["🇱🇾 Libya","218"],["🇬🇧 United Kingdom","44"],["🇮🇪 Ireland","353"],["🇺🇸 United States","1"],["🇨🇦 Canada","1"],["🇫🇷 France","33"],["🇩🇪 Germany","49"],["🇪🇸 Spain","34"],["🇮🇹 Italy","39"],["🇳🇱 Netherlands","31"],["🇧🇪 Belgium","32"],["🇨🇭 Switzerland","41"],["🇵🇹 Portugal","351"],["🇸🇪 Sweden","46"],["🇳🇴 Norway","47"],["🇩🇰 Denmark","45"],["🇫🇮 Finland","358"],["🇵🇱 Poland","48"],["🇹🇷 Turkey","90"],["🇦🇪 UAE","971"],["🇸🇦 Saudi Arabia","966"],["🇶🇦 Qatar","974"],["🇰🇼 Kuwait","965"],["🇮🇳 India","91"],["🇵🇰 Pakistan","92"],["🇧🇩 Bangladesh","880"],["🇨🇳 China","86"],["🇯🇵 Japan","81"],["🇰🇷 South Korea","82"],["🇦🇺 Australia","61"],["🇳🇿 New Zealand","64"],["🇧🇷 Brazil","55"],["🇲🇽 Mexico","52"],["🇦🇷 Argentina","54"],["🇨🇱 Chile","56"],["🇨🇴 Colombia","57"],["🇵🇪 Peru","51"],["🇻🇪 Venezuela","58"],["🇯🇲 Jamaica","1876"],["🇹🇹 Trinidad and Tobago","1868"],["🇧🇧 Barbados","1246"],["🇧🇸 Bahamas","1242"],["🇬🇾 Guyana","592"],["🇸🇷 Suriname","597"]];
+const stripZero=["233","234","27","254","255","256","260","263","44","353","33","49","34","31","32","41","351","46","47","45","358","48","90","971","966","974","965","91","92","880","61","64","55","52","54","56","57","51","58","20","212","213","216","218"];
+const saved=localStorage.getItem("MYCHAT_COUNTRY")||"233";
+function addSelector(inputId,selectId,placeholder){
+  const input=document.getElementById(inputId);
+  if(!input||document.getElementById(selectId))return;
+  const wrap=document.createElement("div");
+  wrap.style.cssText="display:flex;gap:8px;align-items:stretch";
+  const sel=document.createElement("select");
+  sel.id=selectId;
+  sel.setAttribute("aria-label","Country code");
+  sel.style.cssText="width:43%;min-width:0;padding:14px 8px";
+  sel.innerHTML=C.map(c=>'<option value="'+c[1]+'">'+c[0]+" +"+c[1]+"</option>").join("");
+  sel.value=saved;
+  if(sel.value!==saved)sel.value="233";
+  input.parentNode.insertBefore(wrap,input);
+  wrap.appendChild(sel);
+  wrap.appendChild(input);
+  input.placeholder=placeholder;
+  input.style.flex="1";
+  input.style.minWidth="0";
+  sel.onchange=function(){
+    localStorage.setItem("MYCHAT_COUNTRY",sel.value);
+    ["phoneCountry","loginCountry"].forEach(id=>{
+      const other=document.getElementById(id);
+      if(other)other.value=sel.value;
+    });
+  };
+}
+addSelector("phone","phoneCountry","Phone number");
+addSelector("loginPhone","loginCountry","Phone number or recovery email");
+function prepare(inputId,selectId){
+  const input=document.getElementById(inputId);
+  const sel=document.getElementById(selectId);
+  if(!input||!sel)return;
+  const original=input.value;
+  const raw=original.trim();
+  if(!raw||raw.includes("@"))return;
+  const clean=raw.replace(/[\s()-]/g,"");
+  if(clean.startsWith("+")||clean.startsWith("00"))return;
+  const code=sel.value||"233";
+  let digits=clean.replace(/\D/g,"");
+  if(code==="1"&&digits.length===11&&digits.startsWith("1"))digits=digits.slice(1);
+  else if(code!=="1"&&digits.startsWith(code)&&digits.length>=code.length+9)digits=digits.slice(code.length);
+  else if(digits.startsWith("0")&&stripZero.includes(code))digits=digits.slice(1);
+  input.value="+"+code+digits;
+  setTimeout(()=>{input.value=original;},100);
+}
+document.addEventListener("click",function(e){
+  const btn=e.target.closest("button");
+  if(!btn)return;
+  const action=btn.getAttribute("onclick")||"";
+  if(action.includes("signup()"))prepare("phone","phoneCountry");
+  else if(action.includes("login()")||action.includes("forgotPassword()"))prepare("loginPhone","loginCountry");
+},true);
+const oldAlert=window.alert;
+window.alert=function(msg){
+  if(typeof msg==="string")msg=msg.replace("Enter correct phone e.g. +233245800000","Select your country and enter correct phone number");
+  return oldAlert(msg);
+};
+})();
+  </script>
 <input id="loginPassword" type="password" placeholder="Password">
 <button class="btn" onclick="login()">Login</button>
   <button class="btn alt" onclick="forgotPassword()">Forgot Password?</button>
