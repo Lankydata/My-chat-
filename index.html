@@ -1502,7 +1502,7 @@ async function sendBroadcastUI(){
     for(let uid of ids){
       let chatId=[me.uid,uid].sort().join("_");
       let ref=db.collection("chats").doc(chatId);
-      await ref.set({participants:[me.uid,uid],lastText:preview,lastAt:Date.now(),
+      await ref.set({participants:[me.uid,uid].sort(),lastText:preview,lastAt:Date.now(),
         unread:{[uid]:firebase.firestore.FieldValue.increment(1)}},{merge:true});
       await ref.collection("messages").add({sender:me.uid,senderName:myData.name,createdAt:Date.now(),read:false,text,image});
     }
