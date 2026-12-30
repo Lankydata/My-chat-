@@ -1,6 +1,6 @@
 {
-  "name": "MyChat",
-  "short_name": "MyChat",
+  "name": "Talanky",
+  "short_name": "Talanky",
   "description": "Chat private with your people",
   "id": "./index.html",
   "start_url": "./index.html",
