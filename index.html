@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MyChat</title>
+<title>Talanky</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#075e54">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -123,7 +123,7 @@ body.dark .notifCard p{color:#8696a0}
 <div class="head" id="head">
 <div style="display:flex;align-items:center">
 <button class="back hidden" id="backBtn" onclick="goBack()">←</button>
-<h1 id="title">💬 MyChat</h1>
+<h1 id="title">💬 Talanky</h1>
 </div>
 <div>
 <button id="saveBtn" class="hidden" onclick="saveCurrentContact()">💾</button>
@@ -142,7 +142,7 @@ body.dark .notifCard p{color:#8696a0}
   <script>function closeSheet(){let s=document.getElementById('sheet');if(s)s.remove()}function showMenu(title,items){closeSheet();let d=document.createElement('div');d.id='sheet';d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:flex-end;justify-content:center';d.onclick=e=>{if(e.target==d)closeSheet()};let b=document.createElement('div');b.style.cssText='background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:14px;box-sizing:border-box';b.innerHTML='<b style="font-size:17px">'+title+'</b>';items.forEach(x=>{let btn=document.createElement('button');btn.textContent=x[0];btn.style.cssText='display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #eee;padding:15px 4px;font-size:16px;color:#111';btn.onclick=()=>{closeSheet();x[1]()};b.appendChild(btn)});let c=document.createElement('button');c.textContent='Cancel';c.style.cssText='display:block;width:100%;background:#eee;border:0;border-radius:12px;padding:14px;font-size:16px;margin-top:10px;color:#111';c.onclick=closeSheet;b.appendChild(c);d.appendChild(b);document.body.appendChild(d)}function showInput(title,ph,fn,val){closeSheet();let d=document.createElement('div');d.id='sheet';d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:flex-end;justify-content:center';d.onclick=e=>{if(e.target==d)closeSheet()};let b=document.createElement('div');b.style.cssText='background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:14px;box-sizing:border-box';b.innerHTML='<b style="font-size:17px">'+title+'</b>';let i=document.createElement('input');i.placeholder=ph;i.value=val||'';i.style.cssText='width:100%;padding:14px;margin:12px 0;border:1px solid #ccc;border-radius:12px;font-size:16px;box-sizing:border-box';let ok=document.createElement('button');ok.textContent='OK';ok.style.cssText='display:block;width:100%;background:#25d366;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;color:#fff';ok.onclick=()=>{let v=i.value;closeSheet();fn(v)};let c=document.createElement('button');c.textContent='Cancel';c.style.cssText='display:block;width:100%;background:#eee;border:0;border-radius:12px;padding:14px;font-size:16px;margin-top:8px;color:#111';c.onclick=closeSheet;b.appendChild(i);b.appendChild(ok);b.appendChild(c);d.appendChild(b);document.body.appendChild(d);setTimeout(()=>i.focus(),100)}</script>
 <div class="body" id="registerView">
 <h2>Create Account 👋</h2>
-<p><small>Join MyChat, chat private with your people.</small></p>
+<p><small>Join Talanky, chat private with your people.</small></p>
 <input id="name" placeholder="Your name e.g. Adam Kofi">
 <input id="phone" placeholder="Phone number e.g. +233245800000" inputmode="tel">
   <input id="regEmail" type="email" placeholder="Email (optional, for password recovery)">
@@ -246,12 +246,12 @@ window.alert=function(msg){
 <h2>👥 Find Friends</h2>
 <p><small>Send friend request first. Chat go open after dem accept.</small></p>
 <h3>Friend Requests</h3><div id="friendRequests"></div>
-<h3>People on MyChat</h3><div id="findFriendsList"></div>
+<h3>People on Talanky</h3><div id="findFriendsList"></div>
 </div>
   <div class="body hidden" id="contactsView">
 <button class="btn alt" onclick="backFromContacts()">← Back</button>
-<h2>📇 Contacts on MyChat</h2>
-<p><small>People from your phone contacts wey dey MyChat. Tap person to chat.</small></p>
+<h2>📇 Contacts on Talanky</h2>
+<p><small>People from your phone contacts wey dey Talanky. Tap person to chat.</small></p>
 <p id="contactsStatus">Checking your contacts...</p>
 <div id="contactsList"></div>
   </div>
@@ -312,9 +312,9 @@ window.alert=function(msg){
 <button class="btn alt" onclick="showCreateGroup()">➕ Create Group</button>
   </div>
 <div class="setRow">
-<h3>📱 MyChat App</h3>
-<button class="btn alt" id="apkDownloadBtn" onclick="window.location.href='https://github.com/Lankydata/My-chat-/releases/latest/download/MyChat.apk'">Download / Update MyChat App</button>
-<button class="btn alt hidden" id="iosInstallBtn" onclick="maybeShowInstallPrompt(true)">📲 Add MyChat to Home Screen</button>
+<h3>📱 Talanky App</h3>
+<button class="btn alt" id="apkDownloadBtn" onclick="window.location.href='https://github.com/Lankydata/My-chat-/releases/latest/download/MyChat.apk'">Download / Update Talanky App</button>
+<button class="btn alt hidden" id="iosInstallBtn" onclick="maybeShowInstallPrompt(true)">📲 Add Talanky to Home Screen</button>
 </div>
 <div class="setRow">
 <h3>🔔 Notifications</h3>
@@ -381,7 +381,7 @@ window.alert=function(msg){
 <div id="blockedList"></div>
 </div>
 <button class="btn" onclick="showUsers()">Done ✅</button>
-  <button class="btn" onclick="openSupport()">MyChat Support 🔵</button>
+  <button class="btn" onclick="openSupport()">Talanky Support 🔵</button>
 <button class="btn danger" onclick="logout()">Logout</button>
 </div>
 
@@ -450,7 +450,7 @@ window.alert=function(msg){
 <div class="notifCard">
 <div class="bell">🔔</div>
 <h2>Allow Notifications?</h2>
-<p>Make MyChat fit alert you loud when message or call come, even when you dey another app.</p>
+<p>Make Talanky fit alert you loud when message or call come, even when you dey another app.</p>
 <button class="btn" onclick="allowFromPrompt()">✅ Allow Notifications</button>
 <button class="btn alt" onclick="laterFromPrompt()">Later</button>
 </div>
@@ -459,8 +459,8 @@ window.alert=function(msg){
 <div id="installPrompt" class="hidden">
 <div class="notifCard">
 <div class="bell">📱</div>
-<h2>Install MyChat?</h2>
-<p>Put MyChat for your home screen like WhatsApp. E go open fast, full screen, notification go work better.</p>
+<h2>Install Talanky?</h2>
+<p>Put Talanky for your home screen like WhatsApp. E go open fast, full screen, notification go work better.</p>
 <button class="btn" onclick="installFromPrompt()">📲 Install App</button>
 <button class="btn alt" onclick="laterInstall()">Later</button>
 </div>
