@@ -10,7 +10,7 @@ firebase.initializeApp({
 });
 const messaging = firebase.messaging();
 messaging.onBackgroundMessage(function(payload){
-  const title = payload.data.title || "MyChat";
+  const title = payload.data.title || "Talanky";
   self.registration.showNotification(title, {
     body: payload.data.body || "New message",
     icon: "1000749853.png",
