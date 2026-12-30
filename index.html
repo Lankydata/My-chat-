@@ -1226,10 +1226,10 @@ function addContact(){
     if(phone===normalizePhone(myData.phone))return err.innerText="Na your own number be that 😅";
     let u=allUsers.find(x=>normalizePhone(x.phone)===phone);
     if(!u){
-      err.innerText="This number never join MyChat yet 📇";
+      err.innerText="This number never join Talanky yet 📇";
       let inv=$("addInvite");inv.style.display="block";
       inv.onclick=()=>window.open("https://wa.me/"+phone.replace("+","")+"?text="+
-encodeURIComponent("Join me on MyChat 🎉 https://my-chat-lanky9.vercel.app/?ref="+me.uid));
+encodeURIComponent("Join me on Talanky 🎉 https://my-chat-lanky9.vercel.app/?ref="+me.uid));
       return;
     }
     if(!myContacts().includes(u.uid))
@@ -1249,13 +1249,13 @@ function showContactsScreen(status){
   pushScreen("contacts");
   hideAll();$("contactsView").classList.remove("hidden");
   $("backBtn").classList.remove("hidden");
-  $("title").innerText="📇 Contacts on MyChat";
+  $("title").innerText="📇 Contacts on Talanky";
   if(status)$("contactsStatus").innerText=status;
 }
 function renderContactsList(friends){
   $("contactsStatus").innerText=friends.length?
-    "🎉 "+friends.length+" contact(s) dey MyChat. Tap person to chat:":
-    "No friend from your contacts dey MyChat yet.";
+    "🎉 "+friends.length+" contact(s) dey Talanky. Tap person to chat:":
+    "No friend from your contacts dey Talanky yet.";
   $("contactsList").innerHTML=friends.map(u=>
     "<div class='user' onclick='openChat(\""+u.uid+"\")'>"+avatarHTML(u,true)+
     "<div style='flex:1'><b>"+esc(u.name)+"</b><br><small>"+esc(u.phone||"")+"</small></div></div>"
@@ -1268,7 +1268,7 @@ async function syncDeviceContacts(ask){
   if(ask)window._contactsAsk=true;
   if(ask)showContactsScreen("Checking your contacts...");
   if(!isNativeApp()||!me||!myData){
-    if(ask)$("contactsStatus").innerText="Contacts sync only dey work for the MyChat app.";
+    if(ask)$("contactsStatus").innerText="Contacts sync only dey work for the Talanky app.";
         window._contactsAsk=false;
     return;
   }
@@ -1284,7 +1284,7 @@ async function syncDeviceContacts(ask){
     let perm=await withTimeout(Contacts.checkPermissions(),15000,"Permission check take too long. Try again.");
     if(perm.contacts!=="granted"){
       if(!ask)return;
-      if(!confirm("MyChat wan check your phone contacts to find friends wey already dey MyChat. Continue?")){
+      if(!confirm("Talanky wan check your phone contacts to find friends wey already dey Talanky. Continue?")){
         $("contactsStatus").innerText="Sync cancel.";
         return;
       }
@@ -1316,8 +1316,8 @@ async function syncDeviceContacts(ask){
           headers:{"Content-Type":"application/json"},
           body:JSON.stringify({
             token:token,
-            title:"🎉 Friend don join MyChat!",
-            body:(myData.name||"Your friend")+" dey MyChat now. Start chatting!",
+            title:"🎉 Friend don join Talanky!",
+            body:(myData.name||"Your friend")+" dey Talanky now. Start chatting!",
             data:{senderId:me.uid}
           })
         }).catch(()=>{});
@@ -1347,8 +1347,8 @@ function checkFriendJoined(){
   if(!fresh.length)return;
   localStorage.setItem("KNOWN_FRIENDS",JSON.stringify(friends.map(u=>u.uid)));
   fresh.forEach(u=>{
-    notifyUser("🎉 Friend don join MyChat!",u.name+" • "+u.phone);
-    if(confirm("🎉 "+u.name+" ("+u.phone+") don join MyChat!\n\nOpen chat now?")){
+    notifyUser("🎉 Friend don join Talanky!",u.name+" • "+u.phone);
+    if(confirm("🎉 "+u.name+" ("+u.phone+") don join Talanky!\n\nOpen chat now?")){
       if(!myContacts().includes(u.uid))
         db.collection("users").doc(me.uid).update({contacts:[...myContacts(),u.uid]});
       openChat(u.uid);
@@ -1370,7 +1370,7 @@ async function saveCurrentContact(){
 
 async function shareApp(){
   let link="https://my-chat-lanky9.vercel.app/?ref="+me.uid;
-  let data={title:"MyChat",text:"Join me for MyChat 💬 Click this link, register, and let's start chatting: "+link};
+  let data={title:"Talanky",text:"Join me for Talanky 💬 Click this link, register, and let's start chatting: "+link};
   if(navigator.share)await navigator.share(data).catch(()=>{});
   else{await navigator.clipboard.writeText(link);alert("Invite link don copy ✅");}
 }
