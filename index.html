@@ -1648,7 +1648,7 @@ async function forgotPassword(){
   }catch(e){alert("No fit send reset link. Make sure recovery email don verify, or enter the email direct.");}
 }
 function logout(){
-  if(confirm("Logout from MyChat?")){
+  if(confirm("Logout from Talanky?")){
     auth.signOut();location.reload();
   }
 }
@@ -1703,7 +1703,7 @@ if(!$("findFriendsView").classList.contains("hidden"))renderFindFriends();
       chatMeta[other]=c;
       let u=allUsers.find(x=>x.uid===other);
       checkNotify(other,(c.unread&&c.unread[me.uid])||0,
-        u?u.name:"MyChat",c.lastText||"New message",
+        u?u.name:"Talanky",c.lastText||"New message",
         current&&current.type==="dm"&&current.other===other);
     });
     renderAll();updateTitle();
@@ -1834,7 +1834,7 @@ function showUsers(){
   hideAll();
   $("usersView").classList.remove("hidden");
   ["backBtn","blockBtn","callBtn","searchBtn","groupBtn","disappearBtn","saveBtn"].forEach(id=>$(id).classList.add("hidden"));
-  $("title").innerText="💬 MyChat";
+  $("title").innerText="💬 Talanky";
   renderAll();
 }
 function showCreateGroup(){
@@ -1865,7 +1865,7 @@ function openChat(uid){
   if(!support&&!isKnown(u))return alert("Add this person by number first 🔐");
   if((u.blocked||[]).includes(me.uid))return alert("You no fit chat this person.");
   let chatId=[me.uid,uid].sort().join("_");
-  current={type:"dm",id:chatId,other:uid,title:support?"MyChat Support 🔵":u.name};
+  current={type:"dm",id:chatId,other:uid,title:support?"Talanky Support 🔵":u.name};
   if(chatMeta[uid]&&chatMeta[uid].unread)chatMeta[uid].unread[me.uid]=0;db.collection("chats").doc(chatId).set({participants:[me.uid,uid].sort()},{merge:true}).then(()=>db.collection("chats").doc(chatId).update({["unread."+me.uid]:0})).catch(()=>{});
   prevUnread[uid]=0;
   $("blockBtn").classList.toggle("hidden",support);
@@ -1873,7 +1873,7 @@ function openChat(uid){
   $("callBtn").classList.toggle("hidden",support);
   $("groupBtn").classList.add("hidden");
   $("saveBtn").classList.toggle("hidden",support||myContacts().includes(uid));
-  openMessages(support?"MyChat Support 🔵":u.name+" • "+lastSeenText(u));
+  openMessages(support?"Talanky Support 🔵":u.name+" • "+lastSeenText(u));
 }
 function openGroup(id){
   let g=allGroups.find(x=>x.id===id);
@@ -2533,7 +2533,7 @@ function checkBanned(){
   let d=document.createElement("div");
   d.id="bannedOverlay";
   d.style.cssText="position:fixed;inset:0;background:#111;color:#fff;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center";
-  d.innerHTML="<h2>🚫 Account Banned</h2><p>Your account has been banned from MyChat.</p><p>"+esc(myData.banReason||"Violation of community rules")+"</p><button class='btn' onclick='logout()'>Log Out</button>";
+  d.innerHTML="<h2>🚫 Account Banned</h2><p>Your account has been banned from Talanky.</p><p>"+esc(myData.banReason||"Violation of community rules")+"</p><button class='btn' onclick='logout()'>Log Out</button>";
   document.body.appendChild(d);
   setupBanAppeal(d);
 }
@@ -2726,7 +2726,7 @@ async function unbanUser(uid){
       var iDone=!i||i.classList.contains("hidden")||i.style.display==="none";
       if(tries>=2&&nDone&&iDone){
         clearInterval(wait);
-        setTimeout(function(){show("📱 Download the MyChat App","Download App");},800);
+        setTimeout(function(){show("📱 Download the Talanky App","Download App");},800);
       }
       if(tries>120)clearInterval(wait);
     },1000);
