@@ -13,7 +13,7 @@ self.addEventListener("notificationclick",e=>{
 });
 
 self.addEventListener("push",e=>{
-  let data={title:"MyChat",body:"New message"};
+  let data={title:"Talanky",body:"New message"};
   try{data=e.data.json();}catch(err){}
   e.waitUntil(self.registration.showNotification(data.title||"MyChat",{
     body:data.body||"New message",
