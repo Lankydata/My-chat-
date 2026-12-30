@@ -742,7 +742,7 @@ function setupInstallButtons(){var ios=isIOS();var installed=isInstalledApp();va
 setupInstallButtons();
 function isInstalledApp(){return isNativeApp()||window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;}function maybeShowInstallPrompt(force){
   if(isInstalledApp()){
-    if(force)alert("MyChat don already install 📱✅");
+    if(force)alert("Talanky don already install 📱✅");
     return;
   }
   if(!force&&sessionStorage.getItem("INSTALL_LATER")==="1")return;
@@ -841,7 +841,7 @@ function enableNotifications(thenInstall){
   Notification.requestPermission().then(p=>{
     alert(p==="granted"?"Notifications don ON 🔔✅":"Allow notification for browser settings");
     updateNotifBtn();
-    if(p==="granted")setTimeout(()=>notifyUser("MyChat 🔔","Notifications dey work now ✅"),500);
+    if(p==="granted")setTimeout(()=>notifyUser("Talanky 🔔","Notifications dey work now ✅"),500);
     if(thenInstall)setTimeout(()=>maybeShowInstallPrompt(),1400);
   });
 }
@@ -852,7 +852,7 @@ function updateNotifBtn(){
   let sel=$("toneSelect");
   if(sel)sel.value=myTone();
   let ib=$("installBtn");
-  if(ib)ib.innerText=isInstalledApp()?"📱 App Don Install ✅":"Install MyChat for Home Screen";
+  if(ib)ib.innerText=isInstalledApp()?"📱 App Don Install ✅":"Install Talanky for Home Screen";
 }
 function notifyUser(title,body){
   playTone();
@@ -947,7 +947,7 @@ function notifyUser(title,body){
   let total=0;
   Object.values(chatMeta).forEach(c=>{total+=(c.unread&&c.unread[me.uid])||0;});
   allGroups.forEach(g=>{total+=(g.unread&&g.unread[me.uid])||0;});
-  document.title=total>0?"("+total+") MyChat":"MyChat";
+  document.title=total>0?"("+total+") MyChat":"Talanky";
 }
 function checkNotify(key,unread,title,body,isCurrentChat){
   let prev=prevUnread[key];
