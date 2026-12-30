@@ -1,4 +1,4 @@
-name: Build MyChat APK
+name: Build Talanky APK
 
 on:
   workflow_dispatch:
@@ -89,11 +89,11 @@ jobs:
         run: |
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $BUILD_TOOLS/zipalign -p -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
-          $BUILD_TOOLS/apksigner sign --ks release.keystore --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --ks-key-alias afichat --out MyChat.apk aligned.apk
-          $BUILD_TOOLS/apksigner verify --print-certs MyChat.apk
+          $BUILD_TOOLS/apksigner sign --ks release.keystore --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --ks-key-alias afichat --out Talanky.apk aligned.apk
+          $BUILD_TOOLS/apksigner verify --print-certs Talanky.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: MyChat-APK
-          path: MyChat.apk
+          name: Talanky-APK
+          path: Talanky.apk
