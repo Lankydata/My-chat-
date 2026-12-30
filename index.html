@@ -627,11 +627,11 @@ if(messaging){
     let n=p.notification||{};
     playTone();
     if("Notification" in window&&Notification.permission==="granted"){
-      new Notification(n.title||"MyChat",{body:n.body||"New message"});
+      new Notification(n.title||"Talanky",{body:n.body||"New message"});
     }
   });
 }
-async function notifyChat(preview){try{let ids=[];if(current.type==="dm")ids=[current.other];else{let g=allGroups.find(x=>x.id===current.id)||{};ids=(g.members||[]).filter(uid=>uid!==me.uid);}for(let uid of ids){let doc=await db.collection("users").doc(uid).get();if(!doc.exists)continue;let u=doc.data();let tokens=[...new Set([u.fcmTokenAndroid,u.fcmTokenWeb,u.fcmToken].filter(Boolean))];for(let token of tokens){await fetch("https://mychat-notify.norgbedziblonya.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token,title:myData.name||"MyChat",body:preview||"New message",data:{senderId:me.uid}})});}}}catch(e){console.log("Notify error",e);}}
+async function notifyChat(preview){try{let ids=[];if(current.type==="dm")ids=[current.other];else{let g=allGroups.find(x=>x.id===current.id)||{};ids=(g.members||[]).filter(uid=>uid!==me.uid);}for(let uid of ids){let doc=await db.collection("users").doc(uid).get();if(!doc.exists)continue;let u=doc.data();let tokens=[...new Set([u.fcmTokenAndroid,u.fcmTokenWeb,u.fcmToken].filter(Boolean))];for(let token of tokens){await fetch("https://mychat-notify.norgbedziblonya.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token,title:myData.name||"Talanky",body:preview||"New message",data:{senderId:me.uid}})});}}}catch(e){console.log("Notify error",e);}}
 const DATA_STORE_LINK="https://ln.run/databundle";
 function openDataStore(){window.open(DATA_STORE_LINK,"_blank");}
   const ADMIN_UID="o8oDpzLyDNRKm8iUEt0jRwXNxOr1";
@@ -658,7 +658,7 @@ async function applyInvite(newUid){
     let chatRef=db.collection("chats").doc(chatId);
     await chatRef.set({
       participants:[ref,newUid],
-      lastText:"Welcome to MyChat",
+      lastText:"Welcome to Talanky",
       lastAt:Date.now(),
       unread:{[newUid]:1,[ref]:0}
     },{merge:true});
@@ -667,7 +667,7 @@ async function applyInvite(newUid){
       senderName:inv.name||"",
       createdAt:Date.now(),
       read:false,
-      text:"Welcome to MyChat",
+      text:"Welcome to Talanky",
       image:""
     });
     
@@ -690,7 +690,7 @@ async function handleInviteLink(){
   history.replaceState(null,"",location.pathname);
   openChat(ref);
 }
-function openSupport(){if(me.uid===ADMIN_UID)return alert("Na you be MyChat Support 🔵");openChat(ADMIN_UID);}
+function openSupport(){if(me.uid===ADMIN_UID)return alert("Na you be Talanky Support 🔵");openChat(ADMIN_UID);}
 
 let me=null,myData=null,allUsers=[],allGroups=[],allStatus=[],chatMeta={},msgCache={},currentMsgs=[];
 let current=null,unsubMsgs=null,unsubParent=null,lastTyping=0,replyTo=null,chatFilter="";
@@ -732,7 +732,7 @@ window.addEventListener("beforeinstallprompt",e=>{
 window.addEventListener("appinstalled",()=>{
   deferredInstallPrompt=null;
   $("installPrompt").classList.add("hidden");
-  alert("MyChat don install 📱🎉 Check your home screen");
+  alert("Talanky don install 📱🎉 Check your home screen");
 });
 function isInstalledApp(){
   return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
