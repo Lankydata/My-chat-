@@ -1748,6 +1748,7 @@ auth.onAuthStateChanged(async user=>{
   $("loginView").classList.add("hidden");
   $("settingsBtn").classList.remove("hidden");
   showUsers();
+  startCloudflareInbox();
   setTimeout(maybeShowNotifPrompt,900);
   setTimeout(()=>{notifFirstLoad=false;},4000);
   updateNotifBtn();
