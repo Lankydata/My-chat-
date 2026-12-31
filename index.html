@@ -1928,6 +1928,17 @@ parentRef().update({["unread."+me.uid]:0}).catch(()=>{});
     renderMessages();
   });
 }
+  function linkify(text){
+  return esc(text||"").replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi,function(url){
+    let trail="";
+    while(/[.,!?;:)]$/.test(url)){
+      trail=url.slice(-1)+trail;
+      url=url.slice(0,-1);
+    }
+    let href=url.toLowerCase().startsWith("www.")?"https://"+url:url;
+    return "<a href='"+href+"' target='_blank' rel='noopener noreferrer' onclick='event.stopPropagation()' style='color:#1a73e8;text-decoration:underline;word-break:break-all'>"+url+"</a>"+trail;
+  });
+  }
 function renderMessages(){
   msgCache={};
   let other=current.type==="dm"?allUsers.find(u=>u.uid===current.other):null;
