@@ -694,86 +694,6 @@ function openSupport(){if(me.uid===ADMIN_UID)return alert("Na you be Talanky Sup
 
 let me=null,myData=null,allUsers=[],allGroups=[],allStatus=[],chatMeta={},msgCache={},currentMsgs=[];
 let current=null,unsubMsgs=null,unsubParent=null,lastTyping=0,replyTo=null,chatFilter="";
-  /* ===== CLOUDFLARE MESSAGES PHASE 1 ===== */
-const TALANKY_API="https://talanky-api.norgbedziblonya.workers.dev";
-let firestoreMsgs=[],cloudMsgs=[],cloudOutbox=[],cloudPolling=false,cloudTimer=null;
-
-function cloudKey(name){return "talanky_"+name+"_"+(me?me.uid:"guest");}
-function loadCloudLocal(){
-  try{cloudMsgs=JSON.parse(localStorage.getItem(cloudKey("cloudMsgs"))||"[]");}catch(e){cloudMsgs=[];}
-  try{cloudOutbox=JSON.parse(localStorage.getItem(cloudKey("cloudOutbox"))||"[]");}catch(e){cloudOutbox=[];}
-}
-function saveCloudLocal(){
-  try{
-    localStorage.setItem(cloudKey("cloudMsgs"),JSON.stringify(cloudMsgs.slice(-1000)));
-    localStorage.setItem(cloudKey("cloudOutbox"),JSON.stringify(cloudOutbox.slice(-200)));
-  }catch(e){console.log("Cloud local save error",e);}
-}
-async function cloudFetch(path,options){
-  options=options||{};
-  let token=await me.getIdToken();
-  let res=await fetch(TALANKY_API+path,{
-    ...options,
-    headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,...(options.headers||{})}
-  });
-  let data=await res.json().catch(()=>({}));
-  if(!res.ok||data.ok===false)throw new Error(data.error||("Cloudflare error "+res.status));
-  return data;
-}
-function refreshCurrentMsgs(){
-  if(!current)return;
-  let map={};
-  firestoreMsgs.forEach(m=>{map[m.id]=m;});
-  cloudMsgs.filter(m=>m._chatId===current.id).forEach(m=>{map[m.id]=m;});
-  currentMsgs=Object.values(map)
-    .filter(m=>!disappearingOn||Date.now()-m.createdAt<=86400000)
-    .sort((a,b)=>a.createdAt-b.createdAt);
-}
-async function cloudSendNow(item){
-  return cloudFetch("/send",{method:"POST",body:JSON.stringify(item)});
-}
-async function pollCloudInbox(){
-  if(!me||cloudPolling)return;
-  cloudPolling=true;
-  try{
-    for(let item of [...cloudOutbox]){
-      try{
-        await cloudSendNow(item);
-        cloudOutbox=cloudOutbox.filter(x=>x.messageId!==item.messageId);
-      }catch(e){console.log("Cloud retry failed",e);}
-    }
-
-    let data=await cloudFetch("/inbox");
-    let queueIds=[];
-
-    (data.messages||[]).forEach(row=>{
-      let m={...row.payload,id:row.payload.id||row.queueId,_chatId:row.chatId,_cloud:true};
-      if(!cloudMsgs.some(x=>x.id===m.id))cloudMsgs.push(m);
-      queueIds.push(row.queueId);
-    });
-
-    if(queueIds.length){
-      await cloudFetch("/ack",{method:"POST",body:JSON.stringify({queueIds})});
-    }
-
-    saveCloudLocal();
-    if(current&&!$("chatView").classList.contains("hidden")){
-      refreshCurrentMsgs();
-      renderMessages();
-    }
-  }catch(e){
-    console.log("Cloud inbox error",e);
-  }finally{
-    cloudPolling=false;
-  }
-}
-function startCloudflareInbox(){
-  loadCloudLocal();
-  pollCloudInbox();
-  if(cloudTimer)clearInterval(cloudTimer);
-  cloudTimer=setInterval(pollCloudInbox,4000);
-}
-/* ===== END CLOUDFLARE MESSAGES PHASE 1 ===== */
 let recorder=null,recChunks=[],recStream=null,recTimerInt=null,recSeconds=0,recCancelled=false;
 let pressTimer=null,longPressed=false;
 let viewOncePending=false,disappearingOn=false;
@@ -1748,7 +1668,6 @@ auth.onAuthStateChanged(async user=>{
   $("loginView").classList.add("hidden");
   $("settingsBtn").classList.remove("hidden");
   showUsers();
-  startCloudflareInbox();
   setTimeout(maybeShowNotifPrompt,900);
   setTimeout(()=>{notifFirstLoad=false;},4000);
   updateNotifBtn();
@@ -1994,8 +1913,6 @@ function openMessages(title){
     }
     currentMsgs=snap.docs.map(d=>({id:d.id,...d.data()}))
       .reverse().filter(m=>!disappearingOn||Date.now()-m.createdAt<=86400000);
-    firestoreMsgs=currentMsgs;
-refreshCurrentMsgs();
     let viewing=document.visibilityState==="visible"&&!$("chatView").classList.contains("hidden");
 if(viewing){
 let batch=db.batch(),readCount=0;
