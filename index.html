@@ -1994,6 +1994,8 @@ function openMessages(title){
     }
     currentMsgs=snap.docs.map(d=>({id:d.id,...d.data()}))
       .reverse().filter(m=>!disappearingOn||Date.now()-m.createdAt<=86400000);
+    firestoreMsgs=currentMsgs;
+refreshCurrentMsgs();
     let viewing=document.visibilityState==="visible"&&!$("chatView").classList.contains("hidden");
 if(viewing){
 let batch=db.batch(),readCount=0;
